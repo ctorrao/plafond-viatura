@@ -5,9 +5,9 @@
    (scope drive.appdata), com fusão registo a registo. */
 
 const CATEGORIES = {
-  combustivel: "Combustível",
+  estacionamento: "Estacionamento",
   portagens: "Portagens",
-  estacionamento: "Estacionamento"
+  combustivel: "Combustível"
 };
 const ALERT_THRESHOLDS = [0.5, 0.8, 1.0];
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
@@ -182,7 +182,7 @@ function renderHome() {
     banner.hidden = true;
   }
 
-  const totals = { combustivel: 0, portagens: 0, estacionamento: 0 };
+  const totals = { estacionamento: 0, portagens: 0, combustivel: 0 };
   for (const r of monthRecords(viewMonth)) totals[r.category] += r.amountCents;
   $("category-totals").innerHTML = Object.keys(CATEGORIES).map((cat) =>
     "<li><span>" + CATEGORIES[cat] + "</span><strong>" + fmtEUR(totals[cat]) + "</strong></li>"
@@ -225,7 +225,7 @@ function openRecordDialog(id) {
   editingId = id || null;
   const r = id ? data.records.find((x) => x.id === id) : null;
   $("record-title").textContent = r ? "Editar registo" : "Novo registo";
-  $("record-category").value = r ? r.category : "combustivel";
+  $("record-category").value = r ? r.category : "estacionamento";
   $("record-amount").value = r ? centsToInput(r.amountCents) : "";
   $("record-date").value = r ? r.date : todayISO();
   $("record-note").value = r ? (r.note || "") : "";
