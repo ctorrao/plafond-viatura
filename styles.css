@@ -185,3 +185,6 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 22px 0; }
 .month-nav button { width: 30px; height: 30px; font-size: 1.05rem; }
 .topbar { padding: 12px 20px 52px; }
 main { margin-top: -38px; }
+.total-name { display: inline-flex; align-items: center; gap: 10px; }
+.total-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; }
+.total-icon .quick-svg { width: 32px; height: 32px; }

@@ -185,10 +185,12 @@ function renderHome() {
   const totals = { estacionamento: 0, portagens: 0, combustivel: 0 };
   for (const r of monthRecords(viewMonth)) totals[r.category] += r.amountCents;
   const maxCat = Math.max(1, ...Object.values(totals));
-  $("category-totals").innerHTML = Object.keys(CATEGORIES).map((cat) =>
-    '<li><div class="total-row"><span>' + CATEGORIES[cat] + "</span><strong>" + fmtEUR(totals[cat]) +
-    '</strong></div><div class="total-bar"><div style="width:' + Math.round(totals[cat] / maxCat * 100) + '%"></div></div></li>'
-  ).join("");
+  $("category-totals").innerHTML = Object.keys(CATEGORIES).map((cat) => {
+    const iconBtn = document.querySelector('[data-quick="' + cat + '"] svg');
+    const icon = iconBtn ? '<span class="total-icon">' + iconBtn.outerHTML + "</span>" : "";
+    return '<li><div class="total-row"><span class="total-name">' + icon + CATEGORIES[cat] + "</span><strong>" + fmtEUR(totals[cat]) +
+      '</strong></div><div class="total-bar"><div style="width:' + Math.round(totals[cat] / maxCat * 100) + '%"></div></div></li>';
+  }).join("");
 
   const records = monthRecords(viewMonth);
   $("records-empty").hidden = records.length > 0;
@@ -204,6 +206,7 @@ function renderHome() {
   }
 
   const pill = $("sync-pill");
+  if (pill) {
   if (!window.APP_CONFIG.googleClientId) {
     pill.textContent = "● Apenas neste dispositivo";
     pill.className = "sync-pill warn";
@@ -218,7 +221,8 @@ function renderHome() {
     pill.className = "sync-pill warn";
   }
 
-  $("ritmo-row").hidden = !isCurrent;
+  }
+  if ($("ritmo-row")) $("ritmo-row").hidden = !isCurrent;
   if (isCurrent) {
     const nowDate = new Date();
     const daysInMonth = new Date(nowDate.getFullYear(), nowDate.getMonth() + 1, 0).getDate();
