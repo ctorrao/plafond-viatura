@@ -144,3 +144,4 @@ summary { cursor: pointer; font-weight: 600; }
 hr { border: 0; border-top: 1px solid var(--border); margin: 22px 0; }
 #view-setup, #view-settings { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 20px; box-shadow: 0 8px 24px rgba(10,30,70,.10); }
 #view-settings .card { box-shadow: none; }
+#history-list li { display: flex; justify-content: space-between; gap: 12px; text-transform: capitalize; }
