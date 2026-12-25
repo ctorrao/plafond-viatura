@@ -143,7 +143,7 @@ function renderSyncInfo() {
     parts.push("Ainda não sincronizado.");
   }
   if (meta.dirtyCount > 0) parts.push(meta.dirtyCount + " alteração(ões) por sincronizar.");
-  $("sync-info").textContent = parts.join(" ");
+  if ($("sync-info")) $("sync-info").textContent = parts.join(" ");
   $("settings-sync-info").textContent = parts.join(" ");
   const badge = $("sync-badge");
   badge.hidden = meta.dirtyCount === 0;
