@@ -1,0 +1,458 @@
+"use strict";
+/* Plafond Viatura — gestão mensal de plafond (combustível, portagens, estacionamento).
+   Local-first: dados em IndexedDB neste dispositivo.
+   Sincronização manual com a pasta privada da aplicação no Google Drive
+   (scope drive.appdata), com fusão registo a registo. */
+
+const CATEGORIES = {
+  combustivel: "Combustível",
+  portagens: "Portagens",
+  estacionamento: "Estacionamento"
+};
+const ALERT_THRESHOLDS = [0.5, 0.8, 1.0];
+const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
+
+/* ---------- Utilidades ---------- */
+const $ = (id) => document.getElementById(id);
+const eur = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" });
+const fmtEUR = (cents) => eur.format(cents / 100);
+
+function parseAmountToCents(text) {
+  if (typeof text !== "string") return null;
+  const clean = text.trim().replace(/\s/g, "").replace("€", "").replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
+  return Math.round(parseFloat(clean) * 100);
+}
+function centsToInput(cents) {
+  return (cents / 100).toFixed(2).replace(".", ",");
+}
+function todayISO() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function monthKey(isoDate) { return isoDate.slice(0, 7); } // AAAA-MM
+function currentMonthKey() { return todayISO().slice(0, 7); }
+function shiftMonth(key, delta) {
+  const [y, m] = key.split("-").map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+}
+function monthLabel(key) {
+  const [y, m] = key.split("-").map(Number);
+  return new Intl.DateTimeFormat("pt-PT", { month: "long", year: "numeric" }).format(new Date(y, m - 1, 1));
+}
+function newId() {
+  return (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2));
+}
+let toastTimer = null;
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
+}
+
+/* ---------- Fusão de dados (sync) ----------
+   Cada registo e as definições têm updatedAt (ms). Na fusão ganha a
+   versão mais recente de cada registo; registos apagados são mantidos
+   como tombstones (deleted: true) para a eliminação se propagar. */
+function mergeData(local, remote) {
+  const byId = new Map();
+  for (const r of (local.records || [])) byId.set(r.id, r);
+  for (const r of (remote.records || [])) {
+    const existing = byId.get(r.id);
+    if (!existing || (r.updatedAt || 0) > (existing.updatedAt || 0)) byId.set(r.id, r);
+  }
+  let settings = local.settings || null;
+  if (remote.settings && (!settings || (remote.settings.updatedAt || 0) > (settings.updatedAt || 0))) {
+    settings = remote.settings;
+  }
+  return { version: 1, settings, records: Array.from(byId.values()) };
+}
+
+/* ---------- IndexedDB ---------- */
+const DB_NAME = "plafond-viatura";
+const DB_STORE = "state";
+function openDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(DB_STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function dbGet(key) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(DB_STORE).objectStore(DB_STORE).get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function dbSet(key, value) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_STORE, "readwrite");
+    tx.objectStore(DB_STORE).put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+/* ---------- Estado ---------- */
+let data = { version: 1, settings: null, records: [] };
+let meta = { lastSyncAt: null, dirtyCount: 0, driveFileId: null };
+let viewMonth = currentMonthKey();
+let editingId = null;
+
+async function loadState() {
+  const saved = await dbGet("data");
+  if (saved) data = saved;
+  const savedMeta = await dbGet("meta");
+  if (savedMeta) meta = savedMeta;
+}
+async function saveData(markDirty) {
+  await dbSet("data", data);
+  if (markDirty) meta.dirtyCount += 1;
+  await dbSet("meta", meta);
+  renderSyncInfo();
+}
+function activeRecords() { return data.records.filter((r) => !r.deleted); }
+function monthRecords(key) {
+  return activeRecords()
+    .filter((r) => monthKey(r.date) === key)
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.updatedAt - a.updatedAt));
+}
+function monthTotal(key) {
+  return monthRecords(key).reduce((sum, r) => sum + r.amountCents, 0);
+}
+
+/* ---------- Render ---------- */
+function show(viewId) {
+  for (const id of ["view-setup", "view-home", "view-settings"]) $(id).hidden = id !== viewId;
+  $("btn-add").hidden = viewId !== "view-home";
+}
+function renderSyncInfo() {
+  const parts = [];
+  if (meta.lastSyncAt) {
+    parts.push("Última sincronização: " + new Intl.DateTimeFormat("pt-PT", {
+      day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
+    }).format(new Date(meta.lastSyncAt)));
+  } else {
+    parts.push("Ainda não sincronizado.");
+  }
+  if (meta.dirtyCount > 0) parts.push(meta.dirtyCount + " alteração(ões) por sincronizar.");
+  $("sync-info").textContent = parts.join(" ");
+  $("settings-sync-info").textContent = parts.join(" ");
+  const badge = $("sync-badge");
+  badge.hidden = meta.dirtyCount === 0;
+  badge.textContent = meta.dirtyCount > 0 ? String(meta.dirtyCount) : "";
+}
+function renderHome() {
+  if (!data.settings || !data.settings.plafondCents) { show("view-setup"); return; }
+  show("view-home");
+  const plafond = data.settings.plafondCents;
+  const isCurrent = viewMonth === currentMonthKey();
+  const spent = monthTotal(viewMonth);
+  const remaining = plafond - spent;
+  const ratio = plafond > 0 ? spent / plafond : 0;
+
+  $("month-label").textContent = monthLabel(viewMonth);
+  $("btn-next-month").disabled = isCurrent;
+  $("hero-label").textContent = isCurrent ? "Restante este mês" : "Restante nesse mês";
+  const heroValue = $("hero-remaining");
+  heroValue.textContent = fmtEUR(remaining);
+  heroValue.classList.toggle("over", remaining < 0);
+  const bar = $("progress-bar");
+  bar.style.width = Math.min(100, ratio * 100) + "%";
+  bar.className = ratio >= 1 ? "over" : ratio >= 0.8 ? "warn" : "";
+  bar.parentElement.setAttribute("aria-valuenow", String(Math.round(Math.min(100, ratio * 100))));
+  $("hero-spent").textContent = "Gasto: " + fmtEUR(spent);
+  $("hero-plafond").textContent = "Plafond: " + fmtEUR(plafond);
+
+  const banner = $("alert-banner");
+  if (isCurrent && ratio >= ALERT_THRESHOLDS[0]) {
+    const crossed = ALERT_THRESHOLDS.filter((t) => ratio >= t).pop();
+    banner.textContent = crossed >= 1
+      ? "Plafond atingido ou ultrapassado (" + Math.round(ratio * 100) + "%)."
+      : "Já utilizaste " + Math.round(ratio * 100) + "% do plafond deste mês.";
+    banner.hidden = false;
+  } else {
+    banner.hidden = true;
+  }
+
+  const totals = { combustivel: 0, portagens: 0, estacionamento: 0 };
+  for (const r of monthRecords(viewMonth)) totals[r.category] += r.amountCents;
+  $("category-totals").innerHTML = Object.keys(CATEGORIES).map((cat) =>
+    "<li><span>" + CATEGORIES[cat] + "</span><strong>" + fmtEUR(totals[cat]) + "</strong></li>"
+  ).join("");
+
+  const records = monthRecords(viewMonth);
+  $("records-empty").hidden = records.length > 0;
+  $("records-list").innerHTML = records.map((r) => {
+    const noteBits = [r.note, r.extra && r.extra.place].filter(Boolean).join(" · ");
+    return '<li data-id="' + r.id + '"><span class="record-main"><span>' +
+      CATEGORIES[r.category] + " · " + r.date.slice(8, 10) + "/" + r.date.slice(5, 7) + "</span>" +
+      (noteBits ? '<span class="record-note">' + escapeHtml(noteBits) + "</span>" : "") +
+      '</span><span class="record-amount">' + fmtEUR(r.amountCents) + "</span></li>";
+  }).join("");
+  for (const li of $("records-list").querySelectorAll("li")) {
+    li.addEventListener("click", () => openRecordDialog(li.dataset.id));
+  }
+
+  const months = Array.from(new Set(activeRecords().map((r) => monthKey(r.date))))
+    .filter((k) => k < currentMonthKey())
+    .sort().reverse();
+  $("history-empty").hidden = months.length > 0;
+  $("history-list").innerHTML = months.map((k) =>
+    "<li><span>" + monthLabel(k) + "</span><strong>" + fmtEUR(monthTotal(k)) + "</strong></li>"
+  ).join("");
+  renderSyncInfo();
+}
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+/* ---------- Registo (criar/editar/apagar) ---------- */
+function openRecordDialog(id) {
+  editingId = id || null;
+  const r = id ? data.records.find((x) => x.id === id) : null;
+  $("record-title").textContent = r ? "Editar registo" : "Novo registo";
+  $("record-category").value = r ? r.category : "combustivel";
+  $("record-amount").value = r ? centsToInput(r.amountCents) : "";
+  $("record-date").value = r ? r.date : todayISO();
+  $("record-note").value = r ? (r.note || "") : "";
+  $("record-litres").value = r && r.extra && r.extra.litres ? String(r.extra.litres).replace(".", ",") : "";
+  $("record-price-per-litre").value = r && r.extra && r.extra.pricePerLitreCents ? centsToInput(r.extra.pricePerLitreCents) : "";
+  $("record-place").value = r && r.extra && r.extra.place ? r.extra.place : "";
+  $("btn-record-delete").hidden = !r;
+  $("dialog-record").showModal();
+}
+async function submitRecord(event) {
+  event.preventDefault();
+  const amountCents = parseAmountToCents($("record-amount").value);
+  if (!amountCents || amountCents <= 0) { toast("Valor inválido."); return; }
+  const litresText = $("record-litres").value.trim().replace(",", ".");
+  const extra = {};
+  if (litresText && !isNaN(parseFloat(litresText))) extra.litres = parseFloat(litresText);
+  const ppl = parseAmountToCents($("record-price-per-litre").value);
+  if (ppl) extra.pricePerLitreCents = ppl;
+  if ($("record-place").value.trim()) extra.place = $("record-place").value.trim();
+
+  const now = Date.now();
+  if (editingId) {
+    const r = data.records.find((x) => x.id === editingId);
+    Object.assign(r, {
+      category: $("record-category").value,
+      amountCents,
+      date: $("record-date").value,
+      note: $("record-note").value.trim(),
+      extra,
+      updatedAt: now
+    });
+  } else {
+    data.records.push({
+      id: newId(),
+      category: $("record-category").value,
+      amountCents,
+      date: $("record-date").value,
+      note: $("record-note").value.trim(),
+      extra,
+      createdAt: now,
+      updatedAt: now,
+      deleted: false
+    });
+  }
+  $("dialog-record").close();
+  await saveData(true);
+  renderHome();
+  checkThresholdToast();
+}
+function checkThresholdToast() {
+  if (!data.settings) return;
+  const ratio = monthTotal(currentMonthKey()) / data.settings.plafondCents;
+  if (ratio >= 1) toast("Plafond do mês atingido ou ultrapassado.");
+  else if (ratio >= 0.8) toast("Atenção: já utilizaste " + Math.round(ratio * 100) + "% do plafond.");
+  else if (ratio >= 0.5) toast("Já utilizaste " + Math.round(ratio * 100) + "% do plafond.");
+}
+
+/* ---------- Google Drive sync (manual) ---------- */
+let tokenClient = null;
+let accessToken = null;
+function getAccessToken() {
+  return new Promise((resolve, reject) => {
+    const clientId = window.APP_CONFIG && window.APP_CONFIG.googleClientId;
+    if (!clientId) { reject(new Error("Client ID Google ainda não configurado.")); return; }
+    if (!window.google || !google.accounts || !google.accounts.oauth2) {
+      reject(new Error("Biblioteca Google ainda não carregou. Verifica a ligação à internet."));
+      return;
+    }
+    if (!tokenClient) {
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: DRIVE_SCOPE,
+        callback: () => {}
+      });
+    }
+    tokenClient.callback = (resp) => {
+      if (resp.error) reject(new Error("Login Google cancelado ou recusado."));
+      else { accessToken = resp.access_token; resolve(accessToken); }
+    };
+    tokenClient.requestAccessToken({ prompt: accessToken ? "" : "consent" });
+  });
+}
+async function driveFetch(url, options) {
+  const resp = await fetch(url, Object.assign({}, options, {
+    headers: Object.assign({ Authorization: "Bearer " + accessToken }, (options && options.headers) || {})
+  }));
+  if (!resp.ok) throw new Error("Google Drive respondeu " + resp.status + ".");
+  return resp;
+}
+async function findDriveFile() {
+  const name = window.APP_CONFIG.driveFileName;
+  const q = encodeURIComponent("name='" + name + "' and trashed=false");
+  const resp = await driveFetch(
+    "https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=" + q + "&fields=files(id,name,modifiedTime)"
+  );
+  const json = await resp.json();
+  return json.files && json.files.length ? json.files[0] : null;
+}
+async function downloadDriveFile(fileId) {
+  const resp = await driveFetch("https://www.googleapis.com/drive/v3/files/" + fileId + "?alt=media");
+  return resp.json();
+}
+async function uploadDriveFile(fileId, payload) {
+  const body = JSON.stringify(payload);
+  if (fileId) {
+    await driveFetch("https://www.googleapis.com/upload/drive/v3/files/" + fileId + "?uploadType=media", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body
+    });
+    return fileId;
+  }
+  const boundary = "plafond-viatura-boundary";
+  const multipart =
+    "--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" +
+    JSON.stringify({ name: window.APP_CONFIG.driveFileName, parents: ["appDataFolder"] }) +
+    "\r\n--" + boundary + "\r\nContent-Type: application/json\r\n\r\n" + body +
+    "\r\n--" + boundary + "--";
+  const resp = await driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+    method: "POST",
+    headers: { "Content-Type": "multipart/related; boundary=" + boundary },
+    body: multipart
+  });
+  const json = await resp.json();
+  return json.id;
+}
+async function syncNow() {
+  await getAccessToken();
+  const file = await findDriveFile();
+  let remote = { version: 1, settings: null, records: [] };
+  if (file) remote = await downloadDriveFile(file.id);
+  data = mergeData(data, remote);
+  meta.driveFileId = await uploadDriveFile(file ? file.id : meta.driveFileId, data);
+  meta.lastSyncAt = Date.now();
+  meta.dirtyCount = 0;
+  await dbSet("data", data);
+  await dbSet("meta", meta);
+}
+async function handleSync(statusEl) {
+  try {
+    if (statusEl) statusEl.textContent = "A sincronizar…";
+    await syncNow();
+    toast("Sincronizado com o Google Drive.");
+    if (statusEl) statusEl.textContent = "";
+    renderHome();
+  } catch (err) {
+    if (statusEl) statusEl.textContent = err.message;
+    toast(err.message);
+  }
+}
+
+/* ---------- Exportar / importar ---------- */
+function exportData() {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "plafond-viatura-export.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+async function importData(file) {
+  const text = await file.text();
+  const imported = JSON.parse(text);
+  if (!imported || !Array.isArray(imported.records)) throw new Error("Ficheiro inválido.");
+  data = mergeData(data, imported);
+  await saveData(true);
+  renderHome();
+}
+
+/* ---------- Arranque e eventos ---------- */
+async function init() {
+  await loadState();
+  if (!window.APP_CONFIG.googleClientId) {
+    $("setup-sync-box").hidden = true;
+  }
+  renderHome();
+
+  $("form-setup").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const cents = parseAmountToCents($("setup-plafond").value);
+    if (!cents || cents <= 0) { toast("Define um plafond válido."); return; }
+    data.settings = { plafondCents: cents, updatedAt: Date.now() };
+    await saveData(true);
+    renderHome();
+  });
+  $("btn-setup-sync").addEventListener("click", () => handleSync($("setup-sync-status")));
+  $("btn-sync").addEventListener("click", () => handleSync(null));
+  $("btn-settings-sync").addEventListener("click", () => handleSync(null));
+  $("btn-settings").addEventListener("click", () => {
+    if (data.settings) $("settings-plafond").value = centsToInput(data.settings.plafondCents);
+    show("view-settings");
+    renderSyncInfo();
+  });
+  $("btn-back").addEventListener("click", renderHome);
+  $("form-settings").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const cents = parseAmountToCents($("settings-plafond").value);
+    if (!cents || cents <= 0) { toast("Define um plafond válido."); return; }
+    data.settings = { plafondCents: cents, updatedAt: Date.now() };
+    await saveData(true);
+    toast("Plafond guardado.");
+    renderHome();
+  });
+  $("btn-prev-month").addEventListener("click", () => { viewMonth = shiftMonth(viewMonth, -1); renderHome(); });
+  $("btn-next-month").addEventListener("click", () => {
+    if (viewMonth < currentMonthKey()) { viewMonth = shiftMonth(viewMonth, 1); renderHome(); }
+  });
+  $("btn-add").addEventListener("click", () => openRecordDialog(null));
+  $("form-record").addEventListener("submit", submitRecord);
+  $("btn-record-cancel").addEventListener("click", () => $("dialog-record").close());
+  $("btn-record-delete").addEventListener("click", async () => {
+    const r = data.records.find((x) => x.id === editingId);
+    if (r) { r.deleted = true; r.updatedAt = Date.now(); }
+    $("dialog-record").close();
+    await saveData(true);
+    renderHome();
+  });
+  $("btn-export").addEventListener("click", exportData);
+  $("input-import").addEventListener("change", async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    try { await importData(file); toast("Dados importados."); }
+    catch (err) { toast("Importação falhou: " + err.message); }
+    event.target.value = "";
+  });
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+}
+document.addEventListener("DOMContentLoaded", init);
+
+/* Exportado apenas para testes automatizados fora do browser. */
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { mergeData, parseAmountToCents, monthKey, shiftMonth };
+}

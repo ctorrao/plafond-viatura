@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<meta name="description" content="Gestão mensal de plafond de viatura: combustível, portagens e estacionamento.">
+<title>Plafond Viatura</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+<header class="topbar">
+  <h1>Plafond Viatura</h1>
+  <button id="btn-sync" class="icon-btn" type="button" title="Sincronizar com o Google Drive" aria-label="Sincronizar">
+    <span aria-hidden="true">⇅</span><span id="sync-badge" class="badge" hidden></span>
+  </button>
+  <button id="btn-settings" class="icon-btn" type="button" title="Definições" aria-label="Definições"><span aria-hidden="true">⚙</span></button>
+</header>
+
+<main id="app">
+  <!-- Primeiro arranque -->
+  <section id="view-setup" class="view" hidden>
+    <h2>Bem-vindo</h2>
+    <p>Esta aplicação ajuda a gerir um plafond mensal de viatura (combustível, portagens e estacionamento). Os dados ficam neste dispositivo e, quando sincronizares, na pasta privada da aplicação no teu Google Drive.</p>
+    <div id="setup-sync-box">
+      <p>Se já usaste a aplicação noutro dispositivo, entra com a tua conta Google para recuperar os dados e o plafond definidos.</p>
+      <button id="btn-setup-sync" class="primary" type="button">Entrar com Google e sincronizar</button>
+      <p class="muted" id="setup-sync-status"></p>
+      <hr>
+    </div>
+    <form id="form-setup">
+      <label for="setup-plafond">Plafond mensal (€)</label>
+      <input id="setup-plafond" name="plafond" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" required>
+      <p class="muted">Define o valor máximo mensal. Podes alterá-lo depois nas definições.</p>
+      <button class="primary" type="submit">Guardar e começar</button>
+    </form>
+  </section>
+
+  <!-- Ecrã principal -->
+  <section id="view-home" class="view" hidden>
+    <div class="month-nav">
+      <button id="btn-prev-month" type="button" aria-label="Mês anterior">‹</button>
+      <h2 id="month-label"></h2>
+      <button id="btn-next-month" type="button" aria-label="Mês seguinte">›</button>
+    </div>
+
+    <div class="card hero">
+      <div class="hero-label" id="hero-label">Restante este mês</div>
+      <div class="hero-value" id="hero-remaining">—</div>
+      <div class="progress" role="progressbar" aria-label="Utilização do plafond" aria-valuemin="0" aria-valuemax="100">
+        <div id="progress-bar"></div>
+      </div>
+      <div class="hero-sub">
+        <span id="hero-spent"></span>
+        <span id="hero-plafond"></span>
+      </div>
+      <div id="alert-banner" class="alert" hidden></div>
+    </div>
+
+    <div class="card">
+      <h3>Por categoria</h3>
+      <ul id="category-totals" class="totals"></ul>
+    </div>
+
+    <div class="card">
+      <h3>Registos do mês</h3>
+      <ul id="records-list" class="records"></ul>
+      <p id="records-empty" class="muted" hidden>Sem registos neste mês.</p>
+    </div>
+
+    <div class="card">
+      <h3>Histórico</h3>
+      <ul id="history-list" class="totals"></ul>
+      <p id="history-empty" class="muted" hidden>Sem meses anteriores.</p>
+    </div>
+
+    <p class="muted sync-info" id="sync-info"></p>
+  </section>
+
+  <!-- Definições -->
+  <section id="view-settings" class="view" hidden>
+    <h2>Definições</h2>
+    <form id="form-settings" class="card">
+      <label for="settings-plafond">Plafond mensal (€)</label>
+      <input id="settings-plafond" type="text" inputmode="decimal" autocomplete="off" required>
+      <p class="muted">Aplica-se ao mês corrente e seguintes.</p>
+      <button class="primary" type="submit">Guardar plafond</button>
+    </form>
+    <div class="card">
+      <h3>Sincronização</h3>
+      <p class="muted">A sincronização é manual: usa o botão ⇅ no topo. Os dados são guardados na pasta privada da aplicação no teu Google Drive.</p>
+      <p class="muted" id="settings-sync-info"></p>
+      <button id="btn-settings-sync" type="button">Sincronizar agora</button>
+    </div>
+    <div class="card">
+      <h3>Cópia de segurança</h3>
+      <button id="btn-export" type="button">Exportar dados (JSON)</button>
+      <label class="file-label">Importar dados (JSON)
+        <input id="input-import" type="file" accept="application/json">
+      </label>
+    </div>
+    <button id="btn-back" type="button">← Voltar</button>
+  </section>
+</main>
+
+<button id="btn-add" class="fab" type="button" aria-label="Adicionar registo" hidden>+</button>
+
+<!-- Formulário de registo -->
+<dialog id="dialog-record">
+  <form id="form-record" method="dialog">
+    <h2 id="record-title">Novo registo</h2>
+    <label for="record-category">Categoria</label>
+    <select id="record-category" required>
+      <option value="combustivel">Combustível</option>
+      <option value="portagens">Portagens</option>
+      <option value="estacionamento">Estacionamento</option>
+    </select>
+    <label for="record-amount">Valor (€)</label>
+    <input id="record-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" required>
+    <label for="record-date">Data</label>
+    <input id="record-date" type="date" required>
+    <label for="record-note">Nota (opcional)</label>
+    <input id="record-note" type="text" autocomplete="off" maxlength="120">
+    <details>
+      <summary>Detalhes opcionais</summary>
+      <label for="record-litres">Litros (combustível)</label>
+      <input id="record-litres" type="text" inputmode="decimal" autocomplete="off">
+      <label for="record-price-per-litre">Preço por litro (€)</label>
+      <input id="record-price-per-litre" type="text" inputmode="decimal" autocomplete="off">
+      <label for="record-place">Local / troço</label>
+      <input id="record-place" type="text" autocomplete="off" maxlength="120">
+    </details>
+    <div class="dialog-actions">
+      <button id="btn-record-delete" class="danger" type="button" hidden>Apagar</button>
+      <span class="spacer"></span>
+      <button id="btn-record-cancel" type="button">Cancelar</button>
+      <button class="primary" type="submit">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "background_color": "#14532d",
+  "description": "Gestão mensal de plafond de viatura: combustível, portagens e estacionamento.",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "lang": "pt-PT",
+  "name": "Plafond Viatura",
+  "scope": ".",
+  "short_name": "Plafond",
+  "start_url": ".",
+  "theme_color": "#14532d"
+}
