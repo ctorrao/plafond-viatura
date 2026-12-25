@@ -102,7 +102,7 @@ async function dbSet(key, value) {
 
 /* ---------- Estado ---------- */
 let data = { version: 1, settings: null, records: [] };
-let meta = { lastSyncAt: null, dirtyCount: 0, driveFileId: null };
+let meta = { lastSyncAt: null, dirtyCount: 0, driveFileId: null, notifiedThresholds: {} };
 let viewMonth = currentMonthKey();
 let editingId = null;
 
@@ -268,6 +268,7 @@ async function submitRecord(event) {
   await saveData(true);
   renderHome();
   checkThresholdToast();
+  checkThresholdNotifications();
 }
 function checkThresholdToast() {
   if (!data.settings) return;
@@ -275,6 +276,45 @@ function checkThresholdToast() {
   if (ratio >= 1) toast("Plafond do mês atingido ou ultrapassado.");
   else if (ratio >= 0.8) toast("Atenção: já utilizaste " + Math.round(ratio * 100) + "% do plafond.");
   else if (ratio >= 0.5) toast("Já utilizaste " + Math.round(ratio * 100) + "% do plafond.");
+}
+
+/* ---------- Notificações locais ---------- */
+function notificationStatusText() {
+  if (!("Notification" in window)) return "Este browser não suporta notificações.";
+  if (Notification.permission === "granted") return "Notificações ativadas.";
+  if (Notification.permission === "denied") return "Notificações bloqueadas nas definições do browser/sistema.";
+  return "Notificações ainda não ativadas.";
+}
+async function showNativeNotification(title, body) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return false;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (reg && reg.showNotification) {
+      await reg.showNotification(title, { body, icon: "icons/icon.svg", badge: "icons/icon.svg", tag: "plafond-viatura" });
+      return true;
+    }
+  } catch (e) { /* cai para Notification direta */ }
+  try { new Notification(title, { body, icon: "icons/icon.svg" }); return true; }
+  catch (e) { return false; }
+}
+async function checkThresholdNotifications() {
+  if (!data.settings || !data.settings.plafondCents) return;
+  const key = currentMonthKey();
+  const ratio = monthTotal(key) / data.settings.plafondCents;
+  if (!meta.notifiedThresholds) meta.notifiedThresholds = {};
+  const already = meta.notifiedThresholds[key] || [];
+  const crossed = ALERT_THRESHOLDS.filter((t) => ratio >= t && !already.includes(t));
+  if (!crossed.length) return;
+  const highest = crossed[crossed.length - 1];
+  const pct = Math.round(ratio * 100);
+  const body = highest >= 1
+    ? "Plafond do mês atingido ou ultrapassado (" + pct + "%)."
+    : "Já utilizaste " + pct + "% do plafond deste mês.";
+  const shown = await showNativeNotification("Plafond Viatura", body);
+  if (shown || Notification.permission !== "granted") {
+    meta.notifiedThresholds[key] = Array.from(new Set(already.concat(crossed)));
+    await dbSet("meta", meta);
+  }
 }
 
 /* ---------- Google Drive sync (manual) ---------- */
@@ -396,6 +436,7 @@ async function init() {
     $("setup-sync-box").hidden = true;
   }
   renderHome();
+  checkThresholdNotifications();
 
   $("form-setup").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -412,6 +453,7 @@ async function init() {
     if (data.settings) $("settings-plafond").value = centsToInput(data.settings.plafondCents);
     show("view-settings");
     renderSyncInfo();
+    $("notification-status").textContent = notificationStatusText();
   });
   $("btn-back").addEventListener("click", renderHome);
   $("form-settings").addEventListener("submit", async (event) => {
@@ -436,6 +478,15 @@ async function init() {
     $("dialog-record").close();
     await saveData(true);
     renderHome();
+  });
+  $("btn-notifications").addEventListener("click", async () => {
+    if (!("Notification" in window)) { toast("Este browser não suporta notificações."); return; }
+    const perm = await Notification.requestPermission();
+    $("notification-status").textContent = notificationStatusText();
+    if (perm === "granted") {
+      toast("Notificações ativadas.");
+      checkThresholdNotifications();
+    }
   });
   $("btn-export").addEventListener("click", exportData);
   $("input-import").addEventListener("change", async (event) => {
