@@ -4,6 +4,6 @@
 // autorizadas configuradas na Google Cloud Console.
 window.APP_CONFIG = {
   // Preencher com o Client ID OAuth (tipo "Web application").
-  googleClientId: "",
+  googleClientId: "356552814333-lq7br12akjsfa1soeh9lhl4cchc7ja62.apps.googleusercontent.com",
   driveFileName: "plafond-viatura.json"
 };
