@@ -218,7 +218,7 @@ function renderHome() {
     pill.className = "sync-pill warn";
   }
 
-  $("card-ritmo").hidden = !isCurrent;
+  $("ritmo-row").hidden = !isCurrent;
   if (isCurrent) {
     const nowDate = new Date();
     const daysInMonth = new Date(nowDate.getFullYear(), nowDate.getMonth() + 1, 0).getDate();
