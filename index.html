@@ -15,7 +15,8 @@
 </head>
 <body>
 <header class="topbar">
-  <h1>Plafond Viatura</h1>
+  <img class="logo" src="icons/icon.svg" alt="">
+    <h1>Plafond Viatura</h1>
   <button id="btn-sync" class="icon-btn" type="button" title="Sincronizar com o Google Drive" aria-label="Sincronizar">
     <span aria-hidden="true">⇅</span><span id="sync-badge" class="badge" hidden></span>
   </button>
@@ -49,6 +50,7 @@
       <button id="btn-next-month" type="button" aria-label="Mês seguinte">›</button>
     </div>
 
+    <p id="sync-pill" class="sync-pill"></p>
     <div class="card hero">
       <div class="hero-label" id="hero-label">Restante este mês</div>
       <div class="hero-value" id="hero-remaining">—</div>
@@ -60,6 +62,18 @@
         <span id="hero-plafond"></span>
       </div>
       <div id="alert-banner" class="alert" hidden></div>
+    </div>
+
+    <h3 class="section-title">Registar rápido</h3>
+    <div class="quick-actions">
+      <button type="button" data-quick="estacionamento"><span class="quick-icon">P</span>Estacion.</button>
+      <button type="button" data-quick="portagens"><span class="quick-icon">⇄</span>Portagens</button>
+      <button type="button" data-quick="combustivel"><span class="quick-icon">⛽</span>Combust.</button>
+    </div>
+
+    <div class="card" id="card-ritmo">
+      <h3>Ritmo do mês</h3>
+      <p id="ritmo-text" class="muted"></p>
     </div>
 
     <div class="card">

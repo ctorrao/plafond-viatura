@@ -145,3 +145,23 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 22px 0; }
 #view-setup, #view-settings { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 20px; box-shadow: 0 8px 24px rgba(10,30,70,.10); }
 #view-settings .card { box-shadow: none; }
 #history-list li { display: flex; justify-content: space-between; gap: 12px; text-transform: capitalize; }
+.logo { width: 42px; height: 42px; border-radius: 11px; flex: none; }
+.sync-pill {
+  display: inline-block; margin: 0 0 12px; padding: 7px 14px; border-radius: 999px;
+  font-size: 0.88rem; font-weight: 600; background: var(--card); color: var(--muted);
+  border: 1px solid var(--border);
+}
+.sync-pill.ok { color: #2e9e5b; }
+.sync-pill.warn { color: var(--warn); }
+.section-title { margin: 4px 2px 10px; font-size: 0.95rem; }
+.quick-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+.quick-actions button {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 16px 6px; border-radius: 20px; font-weight: 700; font-size: 0.92rem;
+  box-shadow: 0 8px 24px rgba(10, 30, 70, .10);
+}
+.quick-icon {
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+  background: var(--track); color: var(--accent); font-size: 1.3rem;
+}
+#ritmo-text { margin: 0; font-size: 0.98rem; }

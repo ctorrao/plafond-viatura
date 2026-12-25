@@ -203,6 +203,32 @@ function renderHome() {
     li.addEventListener("click", () => openRecordDialog(li.dataset.id));
   }
 
+  const pill = $("sync-pill");
+  if (!window.APP_CONFIG.googleClientId) {
+    pill.textContent = "● Apenas neste dispositivo";
+    pill.className = "sync-pill warn";
+  } else if (meta.dirty > 0) {
+    pill.textContent = "● " + meta.dirty + " alteração(ões) por sincronizar — toca em ⇅";
+    pill.className = "sync-pill warn";
+  } else if (meta.lastSync) {
+    pill.textContent = "● Sincronizado às " + new Date(meta.lastSync).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
+    pill.className = "sync-pill ok";
+  } else {
+    pill.textContent = "● Ainda não sincronizado — toca em ⇅";
+    pill.className = "sync-pill warn";
+  }
+
+  $("card-ritmo").hidden = !isCurrent;
+  if (isCurrent) {
+    const nowDate = new Date();
+    const daysInMonth = new Date(nowDate.getFullYear(), nowDate.getMonth() + 1, 0).getDate();
+    const daysLeft = daysInMonth - nowDate.getDate() + 1;
+    $("ritmo-text").textContent = remaining >= 0
+      ? daysLeft + (daysLeft === 1 ? " dia restante" : " dias restantes") +
+        " · podes gastar ~" + fmtEUR(Math.round(remaining / daysLeft)) + "/dia até ao fim do mês."
+      : "Plafond excedido em " + fmtEUR(-remaining) + " — o excesso sai do teu bolso.";
+  }
+
   const months = Array.from(new Set(activeRecords().map((r) => monthKey(r.date))))
     .filter((k) => k < currentMonthKey())
     .sort().reverse();
@@ -223,11 +249,11 @@ function updateRecordFormForCategory() {
   $("record-place-label").textContent =
     cat === "portagens" ? "Troço" : cat === "combustivel" ? "Posto / local" : "Local";
 }
-function openRecordDialog(id) {
+function openRecordDialog(id, presetCategory) {
   editingId = id || null;
   const r = id ? data.records.find((x) => x.id === id) : null;
   $("record-title").textContent = r ? "Editar registo" : "Novo registo";
-  $("record-category").value = r ? r.category : "estacionamento";
+  $("record-category").value = r ? r.category : (presetCategory || "estacionamento");
   $("record-amount").value = r ? centsToInput(r.amountCents) : "";
   $("record-date").value = r ? r.date : todayISO();
   $("record-note").value = r ? (r.note || "") : "";
@@ -479,6 +505,8 @@ async function init() {
     if (viewMonth < currentMonthKey()) { viewMonth = shiftMonth(viewMonth, 1); renderHome(); }
   });
   $("btn-add").addEventListener("click", () => openRecordDialog(null));
+  document.querySelectorAll("[data-quick]").forEach((btn) =>
+    btn.addEventListener("click", () => openRecordDialog(null, btn.dataset.quick)));
   $("form-record").addEventListener("submit", submitRecord);
   $("record-category").addEventListener("change", updateRecordFormForCategory);
   $("btn-record-cancel").addEventListener("click", () => $("dialog-record").close());
@@ -506,6 +534,7 @@ async function init() {
     catch (err) { toast("Importação falhou: " + err.message); }
     event.target.value = "";
   });
+
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
