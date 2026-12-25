@@ -1,7 +1,7 @@
 // Service worker: cache da app shell para funcionamento offline.
 // Estratégia network-first para HTML/JS/CSS (atualizações chegam depressa),
 // cache-first para ícones.
-const CACHE = "plafond-viatura-v9";
+const CACHE = "plafond-viatura-v10";
 const SHELL = [
   ".",
   "index.html",
@@ -28,10 +28,8 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  // Nunca intercetar pedidos a serviços externos (Google OAuth/Drive).
   if (url.origin !== self.location.origin) return;
   if (event.request.method !== "GET") return;
-
   event.respondWith(
     fetch(event.request)
       .then((response) => {
@@ -39,8 +37,7 @@ self.addEventListener("fetch", (event) => {
         caches.open(CACHE).then((cache) => cache.put(event.request, copy));
         return response;
       })
-      .catch(() => caches.match(event.request, { ignoreSearch: true })
-        .then((cached) => cached || caches.match("index.html")))
+      .catch(() => caches.match(event.request, { ignoreSearch: true }).then((cached) => cached || caches.match("index.html")))
   );
 });
 
