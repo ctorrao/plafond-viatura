@@ -357,7 +357,30 @@ async function checkThresholdNotifications() {
 /* ---------- Google Drive sync (manual) ---------- */
 let tokenClient = null;
 let accessToken = null;
-function getAccessToken() {
+let accessTokenExpiry = 0;
+const TOKEN_KEY = "plafond-viatura-token";
+const CONSENT_KEY = "plafond-viatura-consent";
+function loadCachedToken() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TOKEN_KEY) || "null");
+    if (saved && saved.token && saved.expiry > Date.now() + 60000) {
+      accessToken = saved.token;
+      accessTokenExpiry = saved.expiry;
+      return true;
+    }
+  } catch (e) { /* sem cache */ }
+  return false;
+}
+function clearCachedToken() {
+  accessToken = null;
+  accessTokenExpiry = 0;
+  try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignora */ }
+}
+function getAccessToken(forceConsent) {
+  if (!forceConsent && accessToken && accessTokenExpiry > Date.now() + 60000) {
+    return Promise.resolve(accessToken);
+  }
+  if (!forceConsent && loadCachedToken()) return Promise.resolve(accessToken);
   return new Promise((resolve, reject) => {
     const clientId = window.APP_CONFIG && window.APP_CONFIG.googleClientId;
     if (!clientId) { reject(new Error("Client ID Google ainda não configurado.")); return; }
@@ -373,16 +396,29 @@ function getAccessToken() {
       });
     }
     tokenClient.callback = (resp) => {
-      if (resp.error) reject(new Error("Login Google cancelado ou recusado."));
-      else { accessToken = resp.access_token; resolve(accessToken); }
+      if (resp.error) {
+        // Sem sessão/consentimento reutilizável: tentar uma vez com ecrã de consentimento.
+        if (!forceConsent) { getAccessToken(true).then(resolve, reject); return; }
+        reject(new Error("Login Google cancelado ou recusado."));
+        return;
+      }
+      accessToken = resp.access_token;
+      accessTokenExpiry = Date.now() + ((resp.expires_in || 3600) * 1000);
+      try {
+        localStorage.setItem(TOKEN_KEY, JSON.stringify({ token: accessToken, expiry: accessTokenExpiry }));
+        localStorage.setItem(CONSENT_KEY, "1");
+      } catch (e) { /* ignora */ }
+      resolve(accessToken);
     };
-    tokenClient.requestAccessToken({ prompt: accessToken ? "" : "consent" });
+    const hasConsent = (() => { try { return localStorage.getItem(CONSENT_KEY) === "1"; } catch (e) { return false; } })();
+    tokenClient.requestAccessToken({ prompt: forceConsent || !hasConsent ? "consent" : "" });
   });
 }
 async function driveFetch(url, options) {
   const resp = await fetch(url, Object.assign({}, options, {
     headers: Object.assign({ Authorization: "Bearer " + accessToken }, (options && options.headers) || {})
   }));
+  if (resp.status === 401) clearCachedToken();
   if (!resp.ok) throw new Error("Google Drive respondeu " + resp.status + ".");
   return resp;
 }
