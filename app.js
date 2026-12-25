@@ -245,6 +245,8 @@ function escapeHtml(s) {
 /* ---------- Registo (criar/editar/apagar) ---------- */
 function updateRecordFormForCategory() {
   const cat = $("record-category").value;
+  document.querySelectorAll(".cat-btn").forEach((b) =>
+    b.classList.toggle("selected", b.dataset.cat === cat));
   $("fuel-details").hidden = cat !== "combustivel";
   $("record-place-label").textContent =
     cat === "portagens" ? "Troço" : cat === "combustivel" ? "Posto / local" : "Local";
@@ -509,6 +511,11 @@ async function init() {
     btn.addEventListener("click", () => openRecordDialog(null, btn.dataset.quick)));
   $("form-record").addEventListener("submit", submitRecord);
   $("record-category").addEventListener("change", updateRecordFormForCategory);
+  document.querySelectorAll(".cat-btn").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      $("record-category").value = btn.dataset.cat;
+      updateRecordFormForCategory();
+    }));
   $("btn-record-cancel").addEventListener("click", () => $("dialog-record").close());
   $("btn-record-delete").addEventListener("click", async () => {
     const r = data.records.find((x) => x.id === editingId);

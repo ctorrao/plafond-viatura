@@ -166,3 +166,12 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 22px 0; }
 }
 #ritmo-text { margin: 0; font-size: 0.98rem; }
 .quick-svg { width: 64px; height: 64px; }
+.quick-svg { width: 44px; height: 44px; }
+.cat-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 4px 0 6px; }
+.cat-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 12px 4px; border-radius: 16px; font-weight: 700; font-size: 0.85rem;
+  opacity: .55;
+}
+.cat-btn .quick-svg { width: 40px; height: 40px; }
+.cat-btn.selected { opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
