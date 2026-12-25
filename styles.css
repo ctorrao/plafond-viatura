@@ -165,3 +165,4 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 22px 0; }
   background: var(--track); color: var(--accent); font-size: 1.3rem;
 }
 #ritmo-text { margin: 0; font-size: 0.98rem; }
+.quick-svg { width: 64px; height: 64px; }
