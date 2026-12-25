@@ -228,8 +228,8 @@ function renderHome() {
     const daysInMonth = new Date(nowDate.getFullYear(), nowDate.getMonth() + 1, 0).getDate();
     const daysLeft = daysInMonth - nowDate.getDate() + 1;
     $("ritmo-text").textContent = remaining >= 0
-      ? daysLeft + (daysLeft === 1 ? " dia" : " dias") + " · ~" + fmtEUR(Math.round(remaining / daysLeft)) + "/dia"
-      : "excedido em " + fmtEUR(-remaining);
+      ? "Faltam " + daysLeft + (daysLeft === 1 ? " dia" : " dias") + " • Podes gastar " + fmtEUR(Math.round(remaining / daysLeft)) + "/dia"
+      : "Plafond excedido em " + fmtEUR(-remaining);
   }
 
   const months = Array.from(new Set(activeRecords().map((r) => monthKey(r.date))))

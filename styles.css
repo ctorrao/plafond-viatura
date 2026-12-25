@@ -197,3 +197,4 @@ main { margin-top: -38px; }
 .month-nav h2 { min-width: 168px; text-align: center; }
 .month-nav button { background: rgba(255,255,255,.18); }
 .month-nav button:disabled { opacity: .3; }
+.month-nav { margin-top: -26px; }
