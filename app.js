@@ -207,11 +207,11 @@ function renderHome() {
   if (!window.APP_CONFIG.googleClientId) {
     pill.textContent = "● Apenas neste dispositivo";
     pill.className = "sync-pill warn";
-  } else if (meta.dirty > 0) {
-    pill.textContent = "● " + meta.dirty + " alteração(ões) por sincronizar — toca em ⇅";
+  } else if (meta.dirtyCount > 0) {
+    pill.textContent = "● " + meta.dirtyCount + " alteração(ões) por sincronizar — toca em ⇅";
     pill.className = "sync-pill warn";
-  } else if (meta.lastSync) {
-    pill.textContent = "● Sincronizado às " + new Date(meta.lastSync).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
+  } else if (meta.lastSyncAt) {
+    pill.textContent = "● Sincronizado às " + new Date(meta.lastSyncAt).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
     pill.className = "sync-pill ok";
   } else {
     pill.textContent = "● Ainda não sincronizado — toca em ⇅";

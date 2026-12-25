@@ -1,7 +1,7 @@
 // Service worker: cache da app shell para funcionamento offline.
 // Estratégia network-first para HTML/JS/CSS (atualizações chegam depressa),
 // cache-first para ícones.
-const CACHE = "plafond-viatura-v10";
+const CACHE = "plafond-viatura-v11";
 const SHELL = [
   ".",
   "index.html",
