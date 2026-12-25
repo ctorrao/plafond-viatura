@@ -184,8 +184,10 @@ function renderHome() {
 
   const totals = { estacionamento: 0, portagens: 0, combustivel: 0 };
   for (const r of monthRecords(viewMonth)) totals[r.category] += r.amountCents;
+  const maxCat = Math.max(1, ...Object.values(totals));
   $("category-totals").innerHTML = Object.keys(CATEGORIES).map((cat) =>
-    "<li><span>" + CATEGORIES[cat] + "</span><strong>" + fmtEUR(totals[cat]) + "</strong></li>"
+    '<li><div class="total-row"><span>' + CATEGORIES[cat] + "</span><strong>" + fmtEUR(totals[cat]) +
+    '</strong></div><div class="total-bar"><div style="width:' + Math.round(totals[cat] / maxCat * 100) + '%"></div></div></li>'
   ).join("");
 
   const records = monthRecords(viewMonth);
