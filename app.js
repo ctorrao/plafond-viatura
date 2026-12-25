@@ -215,6 +215,12 @@ function escapeHtml(s) {
 }
 
 /* ---------- Registo (criar/editar/apagar) ---------- */
+function updateRecordFormForCategory() {
+  const cat = $("record-category").value;
+  $("fuel-details").hidden = cat !== "combustivel";
+  $("record-place-label").textContent =
+    cat === "portagens" ? "Troço" : cat === "combustivel" ? "Posto / local" : "Local";
+}
 function openRecordDialog(id) {
   editingId = id || null;
   const r = id ? data.records.find((x) => x.id === id) : null;
@@ -227,6 +233,7 @@ function openRecordDialog(id) {
   $("record-price-per-litre").value = r && r.extra && r.extra.pricePerLitreCents ? centsToInput(r.extra.pricePerLitreCents) : "";
   $("record-place").value = r && r.extra && r.extra.place ? r.extra.place : "";
   $("btn-record-delete").hidden = !r;
+  updateRecordFormForCategory();
   $("dialog-record").showModal();
 }
 async function submitRecord(event) {
@@ -235,9 +242,9 @@ async function submitRecord(event) {
   if (!amountCents || amountCents <= 0) { toast("Valor inválido."); return; }
   const litresText = $("record-litres").value.trim().replace(",", ".");
   const extra = {};
-  if (litresText && !isNaN(parseFloat(litresText))) extra.litres = parseFloat(litresText);
+  if ($("record-category").value === "combustivel" && litresText && !isNaN(parseFloat(litresText))) extra.litres = parseFloat(litresText);
   const ppl = parseAmountToCents($("record-price-per-litre").value);
-  if (ppl) extra.pricePerLitreCents = ppl;
+  if ($("record-category").value === "combustivel" && ppl) extra.pricePerLitreCents = ppl;
   if ($("record-place").value.trim()) extra.place = $("record-place").value.trim();
 
   const now = Date.now();
@@ -471,6 +478,7 @@ async function init() {
   });
   $("btn-add").addEventListener("click", () => openRecordDialog(null));
   $("form-record").addEventListener("submit", submitRecord);
+  $("record-category").addEventListener("change", updateRecordFormForCategory);
   $("btn-record-cancel").addEventListener("click", () => $("dialog-record").close());
   $("btn-record-delete").addEventListener("click", async () => {
     const r = data.records.find((x) => x.id === editingId);

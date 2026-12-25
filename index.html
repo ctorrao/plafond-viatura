@@ -134,11 +134,13 @@
     <input id="record-note" type="text" autocomplete="off" maxlength="120">
     <details>
       <summary>Detalhes opcionais</summary>
-      <label for="record-litres">Litros (combustível)</label>
-      <input id="record-litres" type="text" inputmode="decimal" autocomplete="off">
-      <label for="record-price-per-litre">Preço por litro (€)</label>
-      <input id="record-price-per-litre" type="text" inputmode="decimal" autocomplete="off">
-      <label for="record-place">Local / troço</label>
+      <div id="fuel-details">
+        <label for="record-litres">Litros</label>
+        <input id="record-litres" type="text" inputmode="decimal" autocomplete="off">
+        <label for="record-price-per-litre">Preço por litro (€)</label>
+        <input id="record-price-per-litre" type="text" inputmode="decimal" autocomplete="off">
+      </div>
+      <label for="record-place" id="record-place-label">Local</label>
       <input id="record-place" type="text" autocomplete="off" maxlength="120">
     </details>
     <div class="dialog-actions">

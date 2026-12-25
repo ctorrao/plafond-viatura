@@ -31,7 +31,7 @@ body {
 .topbar {
   display: flex; align-items: center; gap: 8px;
   padding: 12px 16px;
-  background: var(--accent); color: var(--accent-text);
+  background: #14532d; color: #ffffff;
   position: sticky; top: 0; z-index: 10;
 }
 .topbar h1 { font-size: 1.15rem; margin: 0; flex: 1; }
@@ -86,7 +86,7 @@ ul.records li { cursor: pointer; align-items: baseline; }
 .fab {
   position: fixed; right: 20px; bottom: 24px; z-index: 10;
   width: 62px; height: 62px; border-radius: 50%; border: 0;
-  background: var(--accent); color: var(--accent-text);
+  background: #14532d; color: #ffffff;
   font-size: 2rem; line-height: 1; cursor: pointer;
   box-shadow: 0 6px 18px rgba(0,0,0,.3);
 }
@@ -100,7 +100,7 @@ button {
   padding: 11px 16px; font-size: 1rem; border-radius: 10px;
   border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer;
 }
-button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 700; }
+button.primary { background: #14532d; color: #ffffff; border-color: var(--accent); font-weight: 700; }
 button.danger { color: var(--danger); border-color: var(--danger); }
 form .primary { width: 100%; margin-top: 16px; }
 dialog {
