@@ -481,6 +481,7 @@ async function syncNow() {
   await dbSet("meta", meta);
 }
 async function handleSync(statusEl) {
+  $("btn-sync").classList.add("a-sincronizar");
   try {
     if (statusEl) statusEl.textContent = "A sincronizar…";
     await syncNow();
@@ -490,6 +491,8 @@ async function handleSync(statusEl) {
   } catch (err) {
     if (statusEl) statusEl.textContent = err.message;
     toast(err.message);
+  } finally {
+    $("btn-sync").classList.remove("a-sincronizar");
   }
 }
 
