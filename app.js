@@ -156,6 +156,23 @@ function renderSyncInfo() {
   badge.hidden = meta.dirtyCount === 0;
   badge.textContent = meta.dirtyCount > 0 ? String(meta.dirtyCount) : "";
 }
+function atualizarPill() {
+  const pill = $("sync-pill");
+  if (!pill) return;
+  if (!clientIdGoogle()) {
+    pill.textContent = "● Apenas neste dispositivo";
+    pill.className = "sync-pill warn";
+  } else if (meta.dirtyCount > 0) {
+    pill.textContent = "● " + meta.dirtyCount + " alteração(ões) por sincronizar";
+    pill.className = "sync-pill warn";
+  } else if (meta.lastSyncAt) {
+    pill.textContent = "● Sincronizado às " + new Date(meta.lastSyncAt).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
+    pill.className = "sync-pill ok";
+  } else {
+    pill.textContent = "● Ainda não sincronizado";
+    pill.className = "sync-pill warn";
+  }
+}
 function renderHome() {
   if (!data.settings || !data.settings.plafondCents) { show("view-setup"); return; }
   show("view-home");
@@ -212,23 +229,7 @@ function renderHome() {
     li.addEventListener("click", () => openRecordDialog(li.dataset.id));
   }
 
-  const pill = $("sync-pill");
-  if (pill) {
-  if (!clientIdGoogle()) {
-    pill.textContent = "● Apenas neste dispositivo";
-    pill.className = "sync-pill warn";
-  } else if (meta.dirtyCount > 0) {
-    pill.textContent = "● " + meta.dirtyCount + " alteração(ões) por sincronizar — toca em ⇅";
-    pill.className = "sync-pill warn";
-  } else if (meta.lastSyncAt) {
-    pill.textContent = "● Sincronizado às " + new Date(meta.lastSyncAt).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
-    pill.className = "sync-pill ok";
-  } else {
-    pill.textContent = "● Ainda não sincronizado — toca em ⇅";
-    pill.className = "sync-pill warn";
-  }
-
-  }
+  atualizarPill();
   if ($("ritmo-row")) $("ritmo-row").hidden = !isCurrent;
   if (isCurrent) {
     const nowDate = new Date();
@@ -546,6 +547,7 @@ async function init() {
     const v = $("settings-client-id").value.trim();
     if (v) localStorage.setItem("pv-client-id", v); else localStorage.removeItem("pv-client-id");
     toast(v ? "Client ID guardado neste aparelho." : "Client ID removido.");
+    atualizarPill();
   });
   $("btn-settings").addEventListener("click", () => {
     if (data.settings) $("settings-plafond").value = centsToInput(data.settings.plafondCents);
