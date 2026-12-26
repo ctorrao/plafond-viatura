@@ -214,7 +214,7 @@ function renderHome() {
 
   const pill = $("sync-pill");
   if (pill) {
-  if (!window.APP_CONFIG.googleClientId) {
+  if (!clientIdGoogle()) {
     pill.textContent = "● Apenas neste dispositivo";
     pill.className = "sync-pill warn";
   } else if (meta.dirtyCount > 0) {
@@ -522,7 +522,7 @@ async function importData(file) {
 /* ---------- Arranque e eventos ---------- */
 async function init() {
   await loadState();
-  if (!window.APP_CONFIG.googleClientId) {
+  if (!clientIdGoogle()) {
     $("setup-sync-box").hidden = true;
   }
   renderHome();
