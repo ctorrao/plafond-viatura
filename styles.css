@@ -198,3 +198,5 @@ main { margin-top: -38px; }
 .month-nav button { background: rgba(255,255,255,.18); }
 .month-nav button:disabled { opacity: .3; }
 .month-nav { margin-top: -26px; }
+
+.toast-acao{background:none;border:none;color:#8fc1ff;font:inherit;font-weight:700;margin-left:14px;cursor:pointer;padding:2px 4px}

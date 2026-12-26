@@ -14,7 +14,7 @@ const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 
 /* ---------- Utilidades ---------- */
 const $ = (id) => document.getElementById(id);
-const eur = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" });
+const eur = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", useGrouping: "always" });
 const fmtEUR = (cents) => eur.format(cents / 100);
 
 function parseAmountToCents(text) {
@@ -45,12 +45,18 @@ function newId() {
   return (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2));
 }
 let toastTimer = null;
-function toast(msg) {
+function toast(msg, acaoRotulo, acaoFn) {
   const el = $("toast");
   el.textContent = msg;
+  if (acaoRotulo && acaoFn) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = acaoRotulo; b.className = "toast-acao";
+    b.addEventListener("click", () => { el.hidden = true; acaoFn(); });
+    el.appendChild(b);
+  }
   el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
+  toastTimer = setTimeout(() => { el.hidden = true; }, acaoFn ? 6000 : 3500);
 }
 
 /* ---------- Fusão de dados (sync) ----------
@@ -512,6 +518,8 @@ async function init() {
     $("setup-sync-box").hidden = true;
   }
   renderHome();
+  const novo = new URLSearchParams(location.search).get("novo");
+  if (novo && data.settings && CATEGORIES[novo]) openRecordDialog(null, novo);
   checkThresholdNotifications();
 
   $("form-setup").addEventListener("submit", async (event) => {
@@ -558,10 +566,18 @@ async function init() {
   $("btn-record-cancel").addEventListener("click", () => $("dialog-record").close());
   $("btn-record-delete").addEventListener("click", async () => {
     const r = data.records.find((x) => x.id === editingId);
-    if (r) { r.deleted = true; r.updatedAt = Date.now(); }
+    if (!r) return;
+    if (!confirm("Apagar este registo?")) return;
+    r.deleted = true; r.updatedAt = Date.now();
     $("dialog-record").close();
     await saveData(true);
     renderHome();
+    toast("Registo apagado.", "Desfazer", async () => {
+      r.deleted = false; r.updatedAt = Date.now();
+      await saveData(true);
+      renderHome();
+      toast("Registo reposto.");
+    });
   });
   $("btn-notifications").addEventListener("click", async () => {
     if (!("Notification" in window)) { toast("Este browser não suporta notificações."); return; }

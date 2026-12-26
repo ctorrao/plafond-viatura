@@ -15,5 +15,43 @@
   "scope": ".",
   "short_name": "Plafond",
   "start_url": ".",
-  "theme_color": "#0d2f63"
+  "theme_color": "#0d2f63",
+  "shortcuts": [
+    {
+      "name": "Novo estacionamento",
+      "short_name": "Estacionamento",
+      "url": "./?novo=estacionamento",
+      "icons": [
+        {
+          "src": "icons/icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Nova portagem",
+      "short_name": "Portagens",
+      "url": "./?novo=portagens",
+      "icons": [
+        {
+          "src": "icons/icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Novo combustível",
+      "short_name": "Combustível",
+      "url": "./?novo=combustivel",
+      "icons": [
+        {
+          "src": "icons/icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ]
 }
