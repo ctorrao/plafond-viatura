@@ -65,7 +65,7 @@ main { max-width: 640px; margin: -44px auto 0; padding: 0 16px 16px; position: r
 }
 .card h3 { margin: 0 0 12px; font-size: 0.95rem; }
 .month-nav { display: flex; align-items: center; justify-content: space-between; color: #ffffff; margin-bottom: 10px; }
-.month-nav h2 { font-size: 1.05rem; text-transform: capitalize; margin: 0; }
+.month-nav h2 { font-size: 1.05rem; margin: 0; }
 .month-nav button {
   background: rgba(255,255,255,.16); border: 0; color: #ffffff;
   width: 38px; height: 38px; border-radius: 50%; font-size: 1.25rem; cursor: pointer;
@@ -146,7 +146,7 @@ summary { cursor: pointer; font-weight: 600; }
 hr { border: 0; border-top: 1px solid var(--border); margin: 22px 0; }
 #view-setup, #view-settings { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 20px; box-shadow: 0 8px 24px rgba(10,30,70,.10); }
 #view-settings .card { box-shadow: none; }
-#history-list li { display: flex; justify-content: space-between; gap: 12px; text-transform: capitalize; }
+#history-list li { display: flex; justify-content: space-between; gap: 12px; }
 .logo { width: 42px; height: 42px; border-radius: 11px; flex: none; }
 .sync-pill {
   display: inline-block; margin: 0 0 12px; padding: 7px 14px; border-radius: 999px;

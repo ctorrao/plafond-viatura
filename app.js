@@ -39,7 +39,8 @@ function shiftMonth(key, delta) {
 }
 function monthLabel(key) {
   const [y, m] = key.split("-").map(Number);
-  return new Intl.DateTimeFormat("pt-PT", { month: "long", year: "numeric" }).format(new Date(y, m - 1, 1));
+  const nome = new Intl.DateTimeFormat("pt-PT", { month: "long" }).format(new Date(y, m - 1, 1));
+  return nome.charAt(0).toUpperCase() + nome.slice(1) + " " + y;
 }
 function newId() {
   return (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2));
