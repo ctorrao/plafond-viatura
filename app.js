@@ -186,7 +186,6 @@ function renderTank(remainingCents) {
   const fill = $("tank-fill"), pctEl = $("tank-pct"), info = $("tank-info");
   if (!fill) return;
   const cap = data.settings && data.settings.tankCapacityL;
-  const cons = data.settings && data.settings.consumptionL100;
   const preco = (data.settings && data.settings.fuelPriceCents) || ultimoPrecoLitroCents();
   let pct = 0;
   if (!cap) { pctEl.textContent = "—"; info.textContent = "Configura o depósito nas Definições"; }
@@ -195,8 +194,7 @@ function renderTank(remainingCents) {
     const litros = Math.max(0, remainingCents) / preco;
     pct = Math.min(100, litros / cap * 100);
     pctEl.textContent = Math.round(litros / cap * 100) + "%";
-    info.textContent = litros.toFixed(1).replace(".", ",") + " L" +
-      (cons ? " · ≈" + Math.round(litros / cons * 100) + " km" : "");
+    info.textContent = litros.toFixed(1).replace(".", ",") + " L";
   }
   const hgt = 72 * pct / 100;
   fill.setAttribute("y", String(86 - hgt));
@@ -533,6 +531,28 @@ async function handleSync(statusEl) {
   }
 }
 
+async function reverterDoDrive() {
+  if (!confirm("Descartar as alterações locais por sincronizar e usar a versão do Google Drive? As alterações locais pendentes perdem-se.")) return;
+  $("btn-sync").classList.add("a-sincronizar");
+  try {
+    await getAccessToken();
+    const file = await findDriveFile();
+    if (!file) { toast("Ainda não há dados no Google Drive."); return; }
+    data = await downloadDriveFile(file.id);
+    meta.driveFileId = file.id;
+    meta.lastSyncAt = Date.now();
+    meta.dirtyCount = 0;
+    await dbSet("data", data);
+    await dbSet("meta", meta);
+    toast("Versão do Google Drive restaurada.");
+    renderHome();
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    $("btn-sync").classList.remove("a-sincronizar");
+  }
+}
+
 /* ---------- Exportar / importar ---------- */
 function exportData() {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -573,6 +593,7 @@ async function init() {
   $("btn-setup-sync").addEventListener("click", () => handleSync($("setup-sync-status")));
   $("btn-sync").addEventListener("click", () => handleSync(null));
   $("btn-settings-sync").addEventListener("click", () => handleSync(null));
+  $("btn-discard-local").addEventListener("click", reverterDoDrive);
   $("settings-client-id").value = localStorage.getItem("pv-client-id") || "";
   $("btn-save-client-id").addEventListener("click", () => {
     const v = $("settings-client-id").value.trim();
@@ -584,7 +605,6 @@ async function init() {
     if (data.settings) {
       $("settings-plafond").value = centsToInput(data.settings.plafondCents);
       $("settings-tank").value = data.settings.tankCapacityL ? String(data.settings.tankCapacityL).replace(".", ",") : "";
-      $("settings-consumption").value = data.settings.consumptionL100 ? String(data.settings.consumptionL100).replace(".", ",") : "";
       $("settings-fuel-price").value = data.settings.fuelPriceCents ? centsToInput(data.settings.fuelPriceCents) : "";
     }
     show("view-settings");
@@ -597,11 +617,9 @@ async function init() {
     const cents = parseAmountToCents($("settings-plafond").value);
     if (!cents || cents <= 0) { toast("Define um plafond válido."); return; }
     const tank = parseFloat($("settings-tank").value.trim().replace(",", "."));
-    const cons = parseFloat($("settings-consumption").value.trim().replace(",", "."));
     data.settings = Object.assign({}, data.settings, {
       plafondCents: cents,
       tankCapacityL: tank > 0 ? tank : null,
-      consumptionL100: cons > 0 ? cons : null,
       fuelPriceCents: parseAmountToCents($("settings-fuel-price").value) || null,
       updatedAt: Date.now()
     });

@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg">
 <link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="styles.css?v=26">
-<script src="config.js?v=26"></script>
+<link rel="stylesheet" href="styles.css?v=28">
+<script src="config.js?v=28"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -124,8 +124,6 @@
       <p class="muted">Aplica-se ao mês corrente e seguintes.</p>
       <label for="settings-tank">Capacidade do depósito (litros)</label>
       <input id="settings-tank" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 45">
-      <label for="settings-consumption">Consumo médio (L/100 km)</label>
-      <input id="settings-consumption" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 6,5">
       <label for="settings-fuel-price">Preço do combustível (€/litro)</label>
       <input id="settings-fuel-price" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 1,75">
       <p class="muted">Para o indicador do depósito. Se ficar vazio, usa o preço do último registo de combustível.</p>
@@ -140,6 +138,7 @@
       <p class="muted">Guardado só neste aparelho. Necessário para sincronizar com o Google Drive.</p>
       <button id="btn-save-client-id" type="button">Guardar Client ID</button>
       <button id="btn-settings-sync" type="button">Sincronizar agora</button>
+      <button id="btn-discard-local" class="danger" type="button">Descartar alterações locais e usar o Drive</button>
     </div>
     <div class="card">
       <h3>Notificações</h3>
@@ -203,6 +202,6 @@
 
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="app.js?v=26"></script>
+<script src="app.js?v=28"></script>
 </body>
 </html>
