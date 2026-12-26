@@ -1,9 +1,11 @@
 // Configuração pública da aplicação.
-// O Client ID OAuth é um identificador público (não é um segredo):
-// identifica a aplicação junto da Google e está associado às origens
-// autorizadas configuradas na Google Cloud Console.
+// O Client ID OAuth NÃO vai no código: cada pessoa cola o seu nas
+// Definições > Sincronização, e fica guardado só no aparelho
+// (localStorage). Assim, quem fizer fork usa a sua própria OAuth app.
+// Para criar um: Google Cloud Console > APIs & Services > Credentials >
+// OAuth client ID (Web application), com a origem onde a PWA está
+// alojada nas "Authorized JavaScript origins" e a Drive API ativa.
 window.APP_CONFIG = {
-  // Preencher com o Client ID OAuth (tipo "Web application").
-  googleClientId: "356552814333-lq7br12akjsfa1soeh9lhl4cchc7ja62.apps.googleusercontent.com",
+  googleClientId: "",
   driveFileName: "plafond-viatura.json"
 };

@@ -386,14 +386,18 @@ function clearCachedToken() {
   accessTokenExpiry = 0;
   try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignora */ }
 }
+function clientIdGoogle() {
+  return localStorage.getItem("pv-client-id") ||
+    (window.APP_CONFIG && window.APP_CONFIG.googleClientId) || "";
+}
 function getAccessToken(forceConsent) {
   if (!forceConsent && accessToken && accessTokenExpiry > Date.now() + 60000) {
     return Promise.resolve(accessToken);
   }
   if (!forceConsent && loadCachedToken()) return Promise.resolve(accessToken);
   return new Promise((resolve, reject) => {
-    const clientId = window.APP_CONFIG && window.APP_CONFIG.googleClientId;
-    if (!clientId) { reject(new Error("Client ID Google ainda não configurado.")); return; }
+    const clientId = clientIdGoogle();
+    if (!clientId) { reject(new Error("Sincronização ainda não configurada: cola o teu Client ID Google em Definições > Sincronização.")); return; }
     if (!window.google || !google.accounts || !google.accounts.oauth2) {
       reject(new Error("Biblioteca Google ainda não carregou. Verifica a ligação à internet."));
       return;
@@ -537,6 +541,12 @@ async function init() {
   $("btn-setup-sync").addEventListener("click", () => handleSync($("setup-sync-status")));
   $("btn-sync").addEventListener("click", () => handleSync(null));
   $("btn-settings-sync").addEventListener("click", () => handleSync(null));
+  $("settings-client-id").value = localStorage.getItem("pv-client-id") || "";
+  $("btn-save-client-id").addEventListener("click", () => {
+    const v = $("settings-client-id").value.trim();
+    if (v) localStorage.setItem("pv-client-id", v); else localStorage.removeItem("pv-client-id");
+    toast(v ? "Client ID guardado neste aparelho." : "Client ID removido.");
+  });
   $("btn-settings").addEventListener("click", () => {
     if (data.settings) $("settings-plafond").value = centsToInput(data.settings.plafondCents);
     show("view-settings");

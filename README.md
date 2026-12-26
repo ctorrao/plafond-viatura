@@ -11,5 +11,5 @@ PWA local-first para gerir um plafond mensal de viatura (combustível, portagens
 
 1. Criar um projeto na Google Cloud Console e ativar a Google Drive API.
 2. Criar um Client ID OAuth do tipo "Web application", autorizando a origem onde a PWA está alojada.
-3. Colocar o Client ID em `config.js` (`googleClientId`). É um identificador público, não um segredo.
+3. Colar o Client ID nas Definições > Sincronização da app (fica guardado só no aparelho, nunca no código).
 4. Publicar os ficheiros estáticos (por exemplo, GitHub Pages).
