@@ -173,6 +173,36 @@ function atualizarPill() {
     pill.className = "sync-pill warn";
   }
 }
+
+function ultimoPrecoLitroCents() {
+  const fuels = activeRecords().filter((r) => r.category === "combustivel" && r.extra &&
+    (r.extra.pricePerLitreCents || (r.extra.litres && r.amountCents)))
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+  if (!fuels.length) return null;
+  const r = fuels[0];
+  return r.extra.pricePerLitreCents || Math.round(r.amountCents / r.extra.litres);
+}
+function renderTank(remainingCents) {
+  const fill = $("tank-fill"), pctEl = $("tank-pct"), info = $("tank-info");
+  if (!fill) return;
+  const cap = data.settings && data.settings.tankCapacityL;
+  const cons = data.settings && data.settings.consumptionL100;
+  const preco = (data.settings && data.settings.fuelPriceCents) || ultimoPrecoLitroCents();
+  let pct = 0;
+  if (!cap) { pctEl.textContent = "—"; info.textContent = "Configura o depósito nas Definições"; }
+  else if (!preco) { pctEl.textContent = "—"; info.textContent = "Regista combustível com preço/litro"; }
+  else {
+    const litros = Math.max(0, remainingCents) / preco;
+    pct = Math.min(100, litros / cap * 100);
+    pctEl.textContent = Math.round(pct) + "%";
+    info.textContent = litros.toFixed(1).replace(".", ",") + " L" +
+      (cons ? " · ≈" + Math.round(litros / cons * 100) + " km" : "");
+  }
+  const hgt = 72 * pct / 100;
+  fill.setAttribute("y", String(86 - hgt));
+  fill.setAttribute("height", String(hgt));
+  fill.setAttribute("fill", pct >= 50 ? "url(#tank-grad)" : pct >= 20 ? "#f5a623" : "#ef5350");
+}
 function renderHome() {
   if (!data.settings || !data.settings.plafondCents) { show("view-setup"); return; }
   show("view-home");
@@ -231,6 +261,7 @@ function renderHome() {
 
   atualizarPill();
   if ($("ritmo-row")) $("ritmo-row").hidden = !isCurrent;
+  renderTank(remaining);
   if (isCurrent) {
     const nowDate = new Date();
     const daysInMonth = new Date(nowDate.getFullYear(), nowDate.getMonth() + 1, 0).getDate();
@@ -550,7 +581,12 @@ async function init() {
     atualizarPill();
   });
   $("btn-settings").addEventListener("click", () => {
-    if (data.settings) $("settings-plafond").value = centsToInput(data.settings.plafondCents);
+    if (data.settings) {
+      $("settings-plafond").value = centsToInput(data.settings.plafondCents);
+      $("settings-tank").value = data.settings.tankCapacityL ? String(data.settings.tankCapacityL).replace(".", ",") : "";
+      $("settings-consumption").value = data.settings.consumptionL100 ? String(data.settings.consumptionL100).replace(".", ",") : "";
+      $("settings-fuel-price").value = data.settings.fuelPriceCents ? centsToInput(data.settings.fuelPriceCents) : "";
+    }
     show("view-settings");
     renderSyncInfo();
     $("notification-status").textContent = notificationStatusText();
@@ -560,9 +596,17 @@ async function init() {
     event.preventDefault();
     const cents = parseAmountToCents($("settings-plafond").value);
     if (!cents || cents <= 0) { toast("Define um plafond válido."); return; }
-    data.settings = { plafondCents: cents, updatedAt: Date.now() };
+    const tank = parseFloat($("settings-tank").value.trim().replace(",", "."));
+    const cons = parseFloat($("settings-consumption").value.trim().replace(",", "."));
+    data.settings = Object.assign({}, data.settings, {
+      plafondCents: cents,
+      tankCapacityL: tank > 0 ? tank : null,
+      consumptionL100: cons > 0 ? cons : null,
+      fuelPriceCents: parseAmountToCents($("settings-fuel-price").value) || null,
+      updatedAt: Date.now()
+    });
     await saveData(true);
-    toast("Plafond guardado.");
+    toast("Definições guardadas.");
     renderHome();
   });
   $("btn-prev-month").addEventListener("click", () => { viewMonth = shiftMonth(viewMonth, -1); renderHome(); });

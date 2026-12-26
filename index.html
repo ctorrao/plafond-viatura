@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg">
 <link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="styles.css?v=22">
-<script src="config.js?v=22"></script>
+<link rel="stylesheet" href="styles.css?v=24">
+<script src="config.js?v=24"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -51,6 +51,7 @@
     </div>
 
     <div class="card hero">
+     <div class="hero-main">
       <div class="hero-label" id="hero-label">Restante este mês</div>
       <div class="hero-value" id="hero-remaining">—</div>
       <div class="progress" role="progressbar" aria-label="Utilização do plafond" aria-valuemin="0" aria-valuemax="100">
@@ -64,6 +65,24 @@
       <div id="ritmo-row" class="ritmo-row">
         <span class="ritmo-title">Ritmo</span> <span id="ritmo-text"></span>
       </div>
+     </div>
+     <div class="tank-box" title="Percentagem do depósito que o restante consegue encher">
+       <svg class="tank-svg" viewBox="0 0 64 96" aria-hidden="true">
+         <defs>
+           <clipPath id="tank-clip"><path d="M14 22 Q14 14 22 14 L42 14 Q50 14 50 22 L50 78 Q50 86 42 86 L22 86 Q14 86 14 78 Z"/></clipPath>
+           <linearGradient id="tank-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6db8ff"/><stop offset="1" stop-color="#1f7fe0"/></linearGradient>
+         </defs>
+         <rect x="25" y="4" width="14" height="8" rx="2.5" fill="#8fa5c0"/>
+         <path d="M14 22 Q14 14 22 14 L42 14 Q50 14 50 22 L50 78 Q50 86 42 86 L22 86 Q14 86 14 78 Z" fill="#16263f"/>
+         <rect id="tank-fill" x="14" y="86" width="36" height="0" fill="url(#tank-grad)" clip-path="url(#tank-clip)"/>
+         <path d="M14 22 Q14 14 22 14 L42 14 Q50 14 50 22 L50 78 Q50 86 42 86 L22 86 Q14 86 14 78 Z" fill="none" stroke="#8fa5c0" stroke-width="2.5"/>
+         <path d="M19 30 Q19 24 25 24" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
+         <path d="M42 32h5M42 50h5M42 68h5" stroke="#c7d6ea" stroke-width="2.2" stroke-linecap="round"/>
+         <path d="M32 40c3.2 4.2 5 7 5 9.6a5 5 0 1 1-10 0C27 47 28.8 44.2 32 40z" fill="#ffffff" fill-opacity=".85"/>
+       </svg>
+       <div class="tank-pct" id="tank-pct">—</div>
+       <div class="tank-info" id="tank-info"></div>
+     </div>
     </div>
 
     <h3 class="section-title">Registar rápido</h3>
@@ -101,7 +120,14 @@
       <label for="settings-plafond">Plafond mensal (€)</label>
       <input id="settings-plafond" type="text" inputmode="decimal" autocomplete="off" required>
       <p class="muted">Aplica-se ao mês corrente e seguintes.</p>
-      <button class="primary" type="submit">Guardar plafond</button>
+      <label for="settings-tank">Capacidade do depósito (litros)</label>
+      <input id="settings-tank" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 45">
+      <label for="settings-consumption">Consumo médio (L/100 km)</label>
+      <input id="settings-consumption" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 6,5">
+      <label for="settings-fuel-price">Preço do combustível (€/litro)</label>
+      <input id="settings-fuel-price" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 1,75">
+      <p class="muted">Para o indicador do depósito. Se ficar vazio, usa o preço do último registo de combustível.</p>
+      <button class="primary" type="submit">Guardar</button>
     </form>
     <div class="card">
       <h3>Sincronização</h3>
@@ -175,6 +201,6 @@
 
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="app.js?v=22"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>
