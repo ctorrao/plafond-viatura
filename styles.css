@@ -129,7 +129,7 @@ dialog::backdrop { background: rgba(4, 12, 28, .6); }
 dialog h2 { margin-top: 0; }
 .dialog-actions { display: flex; gap: 8px; margin-top: 18px; align-items: stretch; }
 .dialog-actions button { flex: 1; }
-.dialog-actions .primary { flex: 1.3; width: auto; margin-top: 0; }
+.dialog-actions .primary { flex: 1; width: auto; margin-top: 0; }
 .spacer { flex: 1; }
 details { margin-top: 14px; }
 summary { cursor: pointer; font-weight: 600; }
