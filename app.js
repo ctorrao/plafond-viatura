@@ -194,7 +194,7 @@ function renderTank(remainingCents) {
   else {
     const litros = Math.max(0, remainingCents) / preco;
     pct = Math.min(100, litros / cap * 100);
-    pctEl.textContent = Math.round(pct) + "%";
+    pctEl.textContent = Math.round(litros / cap * 100) + "%";
     info.textContent = litros.toFixed(1).replace(".", ",") + " L" +
       (cons ? " · ≈" + Math.round(litros / cons * 100) + " km" : "");
   }

@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg">
 <link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="styles.css?v=24">
-<script src="config.js?v=24"></script>
+<link rel="stylesheet" href="styles.css?v=26">
+<script src="config.js?v=26"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -51,6 +51,7 @@
     </div>
 
     <div class="card hero">
+     <div class="hero-top">
      <div class="hero-main">
       <div class="hero-label" id="hero-label">Restante este mês</div>
       <div class="hero-value" id="hero-remaining">—</div>
@@ -62,9 +63,6 @@
         <span id="hero-plafond"></span>
       </div>
       <div id="alert-banner" class="alert" hidden></div>
-      <div id="ritmo-row" class="ritmo-row">
-        <span class="ritmo-title">Ritmo</span> <span id="ritmo-text"></span>
-      </div>
      </div>
      <div class="tank-box" title="Percentagem do depósito que o restante consegue encher">
        <svg class="tank-svg" viewBox="0 0 64 96" aria-hidden="true">
@@ -82,6 +80,10 @@
        </svg>
        <div class="tank-pct" id="tank-pct">—</div>
        <div class="tank-info" id="tank-info"></div>
+     </div>
+     </div>
+     <div id="ritmo-row" class="ritmo-row">
+       <span class="ritmo-title">Ritmo</span> <span id="ritmo-text"></span>
      </div>
     </div>
 
@@ -201,6 +203,6 @@
 
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="app.js?v=24"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>
