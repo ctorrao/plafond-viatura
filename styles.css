@@ -214,7 +214,7 @@ main { margin-top: -38px; }
 .hero-top { display: flex; gap: 16px; }
 .hero-main { flex: 1; min-width: 0; }
 .tank-box { flex: none; width: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
-.tank-svg { width: 34px; height: 51px; }
+.tank-svg { width: 40px; height: 60px; filter: drop-shadow(0 4px 10px rgba(31,127,224,.35)); }
 .tank-pct { font-weight: 800; font-size: 1.05rem; }
 .tank-info { color: var(--muted); font-size: 0.72rem; text-align: center; line-height: 1.3; }
 
