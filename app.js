@@ -254,7 +254,7 @@ function renderHome() {
       r.extra && r.extra.fullTank ? "depósito cheio" : null]
       .filter(Boolean).join(" · ");
     return '<li data-id="' + r.id + '"><span class="record-main"><span>' +
-      CATEGORIES[r.category] + " · " + r.date.slice(8, 10) + "/" + r.date.slice(5, 7) + "</span>" +
+      CATEGORIES[r.category] + " · dia " + parseInt(r.date.slice(8, 10), 10) + "</span>" +
       (noteBits ? '<span class="record-note">' + escapeHtml(noteBits) + "</span>" : "") +
       '</span><span class="record-amount">' + fmtEUR(r.amountCents) + "</span></li>";
   }).join("");
