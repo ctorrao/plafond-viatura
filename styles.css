@@ -217,3 +217,11 @@ main { margin-top: -38px; }
 .tank-svg { width: 34px; height: 51px; }
 .tank-pct { font-weight: 800; font-size: 1.05rem; }
 .tank-info { color: var(--muted); font-size: 0.72rem; text-align: center; line-height: 1.3; }
+
+.litres-row { display: flex; gap: 14px; align-items: flex-end; }
+.litres-field { flex: 1; }
+.check-full { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; font-weight: 600; white-space: nowrap; }
+.check-full input { width: 20px; height: 20px; accent-color: var(--accent); }
+
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row-2 > div { min-width: 0; }

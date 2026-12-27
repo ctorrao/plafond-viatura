@@ -247,7 +247,10 @@ function renderHome() {
   const records = monthRecords(viewMonth);
   $("records-empty").hidden = records.length > 0;
   $("records-list").innerHTML = records.map((r) => {
-    const noteBits = [r.note, r.extra && r.extra.place].filter(Boolean).join(" · ");
+    const noteBits = [r.note, r.extra && r.extra.place,
+      r.extra && r.extra.odometerKm ? r.extra.odometerKm.toLocaleString("pt-PT") + " km" : null,
+      r.extra && r.extra.fullTank ? "depósito cheio" : null]
+      .filter(Boolean).join(" · ");
     return '<li data-id="' + r.id + '"><span class="record-main"><span>' +
       CATEGORIES[r.category] + " · " + r.date.slice(8, 10) + "/" + r.date.slice(5, 7) + "</span>" +
       (noteBits ? '<span class="record-note">' + escapeHtml(noteBits) + "</span>" : "") +
@@ -302,6 +305,8 @@ function openRecordDialog(id, presetCategory) {
   $("record-litres").value = r && r.extra && r.extra.litres ? String(r.extra.litres).replace(".", ",") : "";
   $("record-price-per-litre").value = r && r.extra && r.extra.pricePerLitreCents ? centsToInput(r.extra.pricePerLitreCents) : "";
   $("record-place").value = r && r.extra && r.extra.place ? r.extra.place : "";
+  $("record-odometer").value = r && r.extra && r.extra.odometerKm ? String(r.extra.odometerKm) : "";
+  $("record-full").checked = !!(r && r.extra && r.extra.fullTank);
   $("btn-record-delete").hidden = !r;
   updateRecordFormForCategory();
   $("dialog-record").showModal();
@@ -316,6 +321,9 @@ async function submitRecord(event) {
   const ppl = parseAmountToCents($("record-price-per-litre").value);
   if ($("record-category").value === "combustivel" && ppl) extra.pricePerLitreCents = ppl;
   if ($("record-place").value.trim()) extra.place = $("record-place").value.trim();
+  const odo = parseInt($("record-odometer").value.trim().replace(/[^0-9]/g, ""), 10);
+  if ($("record-category").value === "combustivel" && odo > 0) extra.odometerKm = odo;
+  if ($("record-category").value === "combustivel" && $("record-full").checked) extra.fullTank = true;
 
   const now = Date.now();
   if (editingId) {
