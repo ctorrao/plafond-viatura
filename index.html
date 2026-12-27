@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg">
 <link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="styles.css?v=31">
-<script src="config.js?v=31"></script>
+<link rel="stylesheet" href="styles.css?v=32">
+<script src="config.js?v=32"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -67,18 +67,26 @@
      <div class="tank-box" title="Percentagem do depósito que o restante consegue encher">
        <svg class="tank-svg" viewBox="0 0 64 96" aria-hidden="true">
          <defs>
-           <clipPath id="tank-clip"><rect x="15" y="27" width="36" height="59" rx="7"/></clipPath>
+           <clipPath id="tank-clip"><path d="M13 24 Q13 14 23 14 L41 14 Q51 14 51 24 L51 76 Q51 86 41 86 L23 86 Q13 86 13 76 Z"/></clipPath>
            <linearGradient id="tank-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ecbff"/><stop offset=".45" stop-color="#3f9bf0"/><stop offset="1" stop-color="#1663c7"/></linearGradient>
+           <linearGradient id="tank-glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".20"/><stop offset=".35" stop-color="#ffffff" stop-opacity=".04"/><stop offset="1" stop-color="#ffffff" stop-opacity=".12"/></linearGradient>
          </defs>
-         <path d="M28 27 L28 16 Q28 12 32 12 L45 12 Q49 12 49 16 L49 27" fill="none" stroke="#78beff" stroke-width="3.4" stroke-linecap="round"/>
-         <path d="M17 27 L24 13 L31 17 L26 27" fill="none" stroke="#78beff" stroke-width="3" stroke-linejoin="round"/>
-         <rect x="15" y="27" width="36" height="59" rx="7" fill="#101d31"/>
+         <rect x="24" y="2" width="16" height="9" rx="3" fill="#5b6f8c"/>
+         <rect x="24" y="2" width="16" height="3.5" rx="1.8" fill="#8fa5c0"/>
+         <path d="M13 24 Q13 14 23 14 L41 14 Q51 14 51 24 L51 76 Q51 86 41 86 L23 86 Q13 86 13 76 Z" fill="#101d31"/>
          <g clip-path="url(#tank-clip)">
-           <rect id="tank-fill" x="15" y="86" width="36" height="0" fill="url(#tank-grad)"/>
-           <ellipse id="tank-surface" cx="33" cy="86" rx="18" ry="2.4" fill="#bfe0ff" opacity=".85"/>
+           <rect id="tank-fill" x="13" y="86" width="38" height="0" fill="url(#tank-grad)"/>
+           <ellipse id="tank-surface" cx="32" cy="86" rx="19" ry="2.6" fill="#bfe0ff" opacity=".85"/>
+           <circle cx="24" cy="74" r="2.1" fill="#ffffff" opacity=".45"/>
+           <circle cx="38" cy="66" r="1.5" fill="#ffffff" opacity=".4"/>
+           <circle cx="29" cy="56" r="1.2" fill="#ffffff" opacity=".35"/>
+           <rect x="13" y="14" width="38" height="72" fill="url(#tank-glass)"/>
          </g>
-         <path d="M21 37 L45 76 M45 37 L21 76" stroke="#78beff" stroke-opacity=".75" stroke-width="3" stroke-linecap="round"/>
-         <rect x="15" y="27" width="36" height="59" rx="7" fill="none" stroke="#78beff" stroke-width="3"/>
+         <path d="M13 24 Q13 14 23 14 L41 14 Q51 14 51 24 L51 76 Q51 86 41 86 L23 86 Q13 86 13 76 Z" fill="none" stroke="#a9bed8" stroke-width="2.6"/>
+         <path d="M18.5 32 Q18.5 21 27 19.5" fill="none" stroke="#ffffff" stroke-opacity=".5" stroke-width="3.2" stroke-linecap="round"/>
+         <path d="M43 28h5M45 41h3M43 50h5M45 59h3M43 68h5" stroke="#d7e6f8" stroke-width="2" stroke-linecap="round"/>
+         <text x="8" y="24" font-family="system-ui,sans-serif" font-size="8" font-weight="800" fill="#8fa6c4">F</text>
+         <text x="8" y="84" font-family="system-ui,sans-serif" font-size="8" font-weight="800" fill="#8fa6c4">E</text>
        </svg>
        <div class="tank-pct" id="tank-pct">—</div>
        <div class="tank-info" id="tank-info"></div>
@@ -215,6 +223,6 @@
 
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="app.js?v=31"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>

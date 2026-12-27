@@ -196,7 +196,7 @@ function renderTank(remainingCents) {
     pctEl.textContent = Math.round(litros / cap * 100) + "%";
     info.textContent = litros.toFixed(1).replace(".", ",") + " L";
   }
-  const hgt = 59 * pct / 100;
+  const hgt = 72 * pct / 100;
   fill.setAttribute("y", String(86 - hgt));
   fill.setAttribute("height", String(hgt));
   fill.setAttribute("fill", pct >= 50 ? "url(#tank-grad)" : pct >= 20 ? "#f5a623" : "#ef5350");
