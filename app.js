@@ -310,6 +310,7 @@ function openRecordDialog(id, presetCategory) {
   $("record-odometer").value = r && r.extra && r.extra.odometerKm ? String(r.extra.odometerKm) : "";
   $("record-full").checked = !!(r && r.extra && r.extra.fullTank);
   $("btn-record-delete").hidden = !r;
+  $("record-optional-details").open = true;
   updateRecordFormForCategory();
   $("dialog-record").showModal();
 }

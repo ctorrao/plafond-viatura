@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg">
 <link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="styles.css?v=34">
-<script src="config.js?v=34"></script>
+<link rel="stylesheet" href="styles.css?v=35">
+<script src="config.js?v=35"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -188,7 +188,7 @@
       <div><label for="record-date">Data</label>
       <input id="record-date" type="date" required></div>
     </div>
-    <details>
+    <details id="record-optional-details" open>
       <summary>Detalhes opcionais</summary>
       <label for="record-note">Nota</label>
       <input id="record-note" type="text" autocomplete="off" maxlength="120">
@@ -221,6 +221,6 @@
 
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="app.js?v=34"></script>
+<script src="app.js?v=35"></script>
 </body>
 </html>
