@@ -53,10 +53,13 @@ body {
   font-size: 1.25rem; padding: 8px 12px; cursor: pointer; border-radius: 12px;
 }
 .badge {
-  position: absolute; top: -6px; right: -6px;
-  background: #f59e0b; color: #111; border-radius: 999px;
-  font-size: 0.65rem; font-weight: 700; padding: 1px 6px;
+  position: absolute; top: -8px;
+  border-radius: 999px; border: 2px solid var(--header-1);
+  font-size: 0.65rem; font-weight: 800; padding: 0 5px; line-height: 1.5;
+  white-space: nowrap;
 }
+.badge-up { left: -4px; background: #f59e0b; color: #111; }
+.badge-down { right: -4px; background: #38bdf8; color: #082f49; }
 main { max-width: 640px; margin: -38px auto 0; padding: 0 16px 16px; position: relative; }
 .card {
   background: var(--card); border: 1px solid var(--border);

@@ -112,6 +112,8 @@ let data = { version: 1, settings: null, records: [] };
 let meta = { lastSyncAt: null, dirtyCount: 0, driveFileId: null, notifiedThresholds: {} };
 let viewMonth = currentMonthKey();
 let editingId = null;
+let cloudPending = null; // null = ainda não verificado nesta sessão
+let lastRemote = null; // último estado conhecido do Drive (para contagens exatas)
 
 async function loadState() {
   const saved = await dbGet("data");
@@ -140,7 +142,28 @@ function show(viewId) {
   for (const id of ["view-setup", "view-home", "view-settings"]) $(id).hidden = id !== viewId;
   $("btn-add").hidden = viewId !== "view-home";
 }
+function contarDiferencas(local, remote) {
+  const remoteById = new Map((remote.records || []).map((r) => [r.id, r]));
+  const localById = new Map((local.records || []).map((r) => [r.id, r]));
+  let up = 0, down = 0;
+  for (const r of (local.records || [])) {
+    const o = remoteById.get(r.id);
+    if (!o || (r.updatedAt || 0) > (o.updatedAt || 0)) up += 1;
+  }
+  for (const r of (remote.records || [])) {
+    const o = localById.get(r.id);
+    if (!o || (r.updatedAt || 0) > (o.updatedAt || 0)) down += 1;
+  }
+  const ls = local.settings, rs = remote.settings;
+  if (ls && (!rs || (ls.updatedAt || 0) > (rs.updatedAt || 0))) up += 1;
+  if (rs && (!ls || (rs.updatedAt || 0) > (ls.updatedAt || 0))) down += 1;
+  return { up, down };
+}
+function pendentesLocais() {
+  return lastRemote ? contarDiferencas(data, lastRemote).up : meta.dirtyCount;
+}
 function renderSyncInfo() {
+  const up = pendentesLocais();
   const parts = [];
   if (meta.lastSyncAt) {
     parts.push("Última sincronização: " + new Intl.DateTimeFormat("pt-PT", {
@@ -149,21 +172,27 @@ function renderSyncInfo() {
   } else {
     parts.push("Ainda não sincronizado.");
   }
-  if (meta.dirtyCount > 0) parts.push(meta.dirtyCount + " alteração(ões) por sincronizar.");
+  if (up > 0) parts.push("↑ " + up + " alteração(ões) locais por enviar.");
+  if (cloudPending > 0) parts.push("↓ " + cloudPending + " alteração(ões) no Drive por receber.");
   if ($("sync-info")) $("sync-info").textContent = parts.join(" ");
   $("settings-sync-info").textContent = parts.join(" ");
-  const badge = $("sync-badge");
-  badge.hidden = meta.dirtyCount === 0;
-  badge.textContent = meta.dirtyCount > 0 ? String(meta.dirtyCount) : "";
+  const badgeUp = $("sync-badge-up"), badgeDown = $("sync-badge-down");
+  if (badgeUp) { badgeUp.hidden = up === 0; badgeUp.textContent = up > 0 ? "↑" + up : ""; }
+  if (badgeDown) { badgeDown.hidden = !(cloudPending > 0); badgeDown.textContent = cloudPending > 0 ? "↓" + cloudPending : ""; }
+  atualizarPill();
 }
 function atualizarPill() {
   const pill = $("sync-pill");
   if (!pill) return;
+  const up = pendentesLocais();
   if (!clientIdGoogle()) {
     pill.textContent = "● Apenas neste dispositivo";
     pill.className = "sync-pill warn";
-  } else if (meta.dirtyCount > 0) {
-    pill.textContent = "● " + meta.dirtyCount + " alteração(ões) por sincronizar";
+  } else if (up > 0 || cloudPending > 0) {
+    const bits = [];
+    if (up > 0) bits.push("↑ " + up + " por enviar");
+    if (cloudPending > 0) bits.push("↓ " + cloudPending + " no Drive por receber");
+    pill.textContent = "● " + bits.join(" · ");
     pill.className = "sync-pill warn";
   } else if (meta.lastSyncAt) {
     pill.textContent = "● Sincronizado às " + new Date(meta.lastSyncAt).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
@@ -357,6 +386,7 @@ async function submitRecord(event) {
   renderHome();
   checkThresholdToast();
   checkThresholdNotifications();
+  verificarUpdatesCloud();
 }
 function checkThresholdToast() {
   if (!data.settings) return;
@@ -431,7 +461,7 @@ function clientIdGoogle() {
   return localStorage.getItem("pv-client-id") ||
     (window.APP_CONFIG && window.APP_CONFIG.googleClientId) || "";
 }
-function getAccessToken(forceConsent) {
+function getAccessToken(forceConsent, silent) {
   if (!forceConsent && accessToken && accessTokenExpiry > Date.now() + 60000) {
     return Promise.resolve(accessToken);
   }
@@ -452,6 +482,7 @@ function getAccessToken(forceConsent) {
     }
     tokenClient.callback = (resp) => {
       if (resp.error) {
+        if (silent) { reject(new Error("sem sessão reutilizável")); return; }
         // Sem sessão/consentimento reutilizável: tentar uma vez com ecrã de consentimento.
         if (!forceConsent) { getAccessToken(true).then(resolve, reject); return; }
         reject(new Error("Login Google cancelado ou recusado."));
@@ -466,7 +497,7 @@ function getAccessToken(forceConsent) {
       resolve(accessToken);
     };
     const hasConsent = (() => { try { return localStorage.getItem(CONSENT_KEY) === "1"; } catch (e) { return false; } })();
-    tokenClient.requestAccessToken({ prompt: forceConsent || !hasConsent ? "consent" : "" });
+    tokenClient.requestAccessToken({ prompt: silent ? "" : (forceConsent || !hasConsent ? "consent" : "") });
   });
 }
 async function driveFetch(url, options) {
@@ -514,6 +545,23 @@ async function uploadDriveFile(fileId, payload) {
   const json = await resp.json();
   return json.id;
 }
+async function verificarUpdatesCloud() {
+  // Só sinaliza (badges ↑/↓); nunca sincroniza nem pede login.
+  // Se não der para verificar, fica tudo como está.
+  try {
+    if (!clientIdGoogle() || !data.settings) return;
+    for (let i = 0; i < 50 && !(window.google && google.accounts && google.accounts.oauth2); i++) {
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    await getAccessToken(false, true);
+    const file = await findDriveFile();
+    if (!file) { cloudPending = 0; lastRemote = { version: 1, settings: null, records: [] }; renderSyncInfo(); return; }
+    const remote = await downloadDriveFile(file.id);
+    lastRemote = remote;
+    cloudPending = contarDiferencas(data, remote).down;
+    renderSyncInfo();
+  } catch (e) { /* sem rede/sessão: não sinalizar nada */ }
+}
 async function syncNow() {
   await getAccessToken();
   const file = await findDriveFile();
@@ -521,6 +569,8 @@ async function syncNow() {
   if (file) remote = await downloadDriveFile(file.id);
   data = mergeData(data, remote);
   meta.driveFileId = await uploadDriveFile(file ? file.id : meta.driveFileId, data);
+  lastRemote = JSON.parse(JSON.stringify(data));
+  cloudPending = 0;
   meta.lastSyncAt = Date.now();
   meta.dirtyCount = 0;
   await dbSet("data", data);
@@ -550,6 +600,8 @@ async function reverterDoDrive() {
     const file = await findDriveFile();
     if (!file) { toast("Ainda não há dados no Google Drive."); return; }
     data = await downloadDriveFile(file.id);
+    lastRemote = JSON.parse(JSON.stringify(data));
+    cloudPending = 0;
     meta.driveFileId = file.id;
     meta.lastSyncAt = Date.now();
     meta.dirtyCount = 0;
@@ -592,6 +644,7 @@ async function init() {
   const novo = new URLSearchParams(location.search).get("novo");
   if (novo && data.settings && CATEGORIES[novo]) openRecordDialog(null, novo);
   checkThresholdNotifications();
+  verificarUpdatesCloud();
 
   $("form-setup").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -675,6 +728,7 @@ async function init() {
     if (perm === "granted") {
       toast("Notificações ativadas.");
       checkThresholdNotifications();
+  verificarUpdatesCloud();
     }
   });
   $("btn-export").addEventListener("click", exportData);
