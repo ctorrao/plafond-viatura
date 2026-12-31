@@ -386,7 +386,6 @@ async function submitRecord(event) {
   renderHome();
   checkThresholdToast();
   checkThresholdNotifications();
-  verificarUpdatesCloud();
 }
 function checkThresholdToast() {
   if (!data.settings) return;
@@ -728,7 +727,6 @@ async function init() {
     if (perm === "granted") {
       toast("Notificações ativadas.");
       checkThresholdNotifications();
-  verificarUpdatesCloud();
     }
   });
   $("btn-export").addEventListener("click", exportData);
