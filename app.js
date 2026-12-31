@@ -265,11 +265,13 @@ function renderHome() {
   $("hero-plafond").textContent = "Plafond: " + fmtEUR(plafond);
 
   const banner = $("alert-banner");
-  if (isCurrent && ratio >= ALERT_THRESHOLDS[0]) {
-    const crossed = ALERT_THRESHOLDS.filter((t) => ratio >= t).pop();
-    banner.textContent = crossed >= 1
+  const crossed = isCurrent ? ALERT_THRESHOLDS.filter((t) => ratio >= t).pop() : undefined;
+  const dismissed = localStorage.getItem("pv-alert-dismissed");
+  if (crossed !== undefined && dismissed !== viewMonth + ":" + crossed) {
+    $("alert-text").textContent = crossed >= 1
       ? "Plafond atingido ou ultrapassado (" + Math.round(ratio * 100) + "%)."
       : "Já utilizaste " + Math.round(ratio * 100) + "% do plafond deste mês.";
+    banner.dataset.dismissKey = viewMonth + ":" + crossed;
     banner.hidden = false;
   } else {
     banner.hidden = true;
@@ -686,6 +688,11 @@ async function init() {
     $("notification-status").textContent = notificationStatusText();
   });
   $("btn-back").addEventListener("click", renderHome);
+  $("alert-close").addEventListener("click", () => {
+    const banner = $("alert-banner");
+    if (banner.dataset.dismissKey) localStorage.setItem("pv-alert-dismissed", banner.dataset.dismissKey);
+    banner.hidden = true;
+  });
   $("form-settings").addEventListener("submit", async (event) => {
     event.preventDefault();
     const cents = parseAmountToCents($("settings-plafond").value);
