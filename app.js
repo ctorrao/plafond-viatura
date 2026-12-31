@@ -232,8 +232,17 @@ function renderTank(remainingCents) {
   const surf = $("tank-surface");
   if (surf) { surf.setAttribute("cy", String(86 - hgt)); surf.setAttribute("opacity", hgt > 2 ? ".85" : "0"); }
 }
+function mesesNavegaveis() {
+  const meses = new Set(activeRecords().map((r) => monthKey(r.date)));
+  meses.add(currentMonthKey());
+  return Array.from(meses).sort();
+}
 function renderHome() {
   if (!data.settings || !data.settings.plafondCents) { show("view-setup"); return; }
+  const navegaveis = mesesNavegaveis();
+  if (!navegaveis.includes(viewMonth)) {
+    viewMonth = navegaveis.filter((m) => m < viewMonth).pop() || currentMonthKey();
+  }
   show("view-home");
   const plafond = data.settings.plafondCents;
   const isCurrent = viewMonth === currentMonthKey();
@@ -242,7 +251,8 @@ function renderHome() {
   const ratio = plafond > 0 ? spent / plafond : 0;
 
   $("month-label").textContent = monthLabel(viewMonth);
-  $("btn-next-month").disabled = isCurrent;
+  $("btn-prev-month").disabled = navegaveis.indexOf(viewMonth) <= 0;
+  $("btn-next-month").disabled = navegaveis.indexOf(viewMonth) >= navegaveis.length - 1;
   $("hero-label").textContent = isCurrent ? "Restante este mês" : "Restante nesse mês";
   const heroValue = $("hero-remaining");
   heroValue.textContent = fmtEUR(remaining);
@@ -665,6 +675,7 @@ async function init() {
     atualizarPill();
   });
   $("btn-settings").addEventListener("click", () => {
+    if (!$("view-settings").hidden) { renderHome(); return; }
     if (data.settings) {
       $("settings-plafond").value = centsToInput(data.settings.plafondCents);
       $("settings-tank").value = data.settings.tankCapacityL ? String(data.settings.tankCapacityL).replace(".", ",") : "";
@@ -690,9 +701,15 @@ async function init() {
     toast("Definições guardadas.");
     renderHome();
   });
-  $("btn-prev-month").addEventListener("click", () => { viewMonth = shiftMonth(viewMonth, -1); renderHome(); });
+  $("btn-prev-month").addEventListener("click", () => {
+    const meses = mesesNavegaveis();
+    const i = meses.indexOf(viewMonth);
+    if (i > 0) { viewMonth = meses[i - 1]; renderHome(); }
+  });
   $("btn-next-month").addEventListener("click", () => {
-    if (viewMonth < currentMonthKey()) { viewMonth = shiftMonth(viewMonth, 1); renderHome(); }
+    const meses = mesesNavegaveis();
+    const i = meses.indexOf(viewMonth);
+    if (i >= 0 && i < meses.length - 1) { viewMonth = meses[i + 1]; renderHome(); }
   });
   $("btn-add").addEventListener("click", () => openRecordDialog(null));
   document.querySelectorAll("[data-quick]").forEach((btn) =>
