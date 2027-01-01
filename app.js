@@ -162,10 +162,17 @@ function contarDiferencas(local, remote) {
 function pendentesLocais() {
   return lastRemote ? contarDiferencas(data, lastRemote).up : meta.dirtyCount;
 }
+let aSincronizar = false;
 function renderSyncInfo() {
-  const up = pendentesLocais();
+  // Sem Client ID configurado, a lógica de sync não aparece:
+  // badges escondidos e botões de sync bloqueados.
+  const syncConfigurado = !!clientIdGoogle();
+  const up = syncConfigurado ? pendentesLocais() : 0;
+  const down = syncConfigurado && cloudPending > 0 ? cloudPending : 0;
   const parts = [];
-  if (meta.lastSyncAt) {
+  if (!syncConfigurado) {
+    parts.push("Sincronização não configurada: falta o Client ID em Definições → Sincronização.");
+  } else if (meta.lastSyncAt) {
     parts.push("Última sincronização: " + new Intl.DateTimeFormat("pt-PT", {
       day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
     }).format(new Date(meta.lastSyncAt)));
@@ -173,12 +180,20 @@ function renderSyncInfo() {
     parts.push("Ainda não sincronizado.");
   }
   if (up > 0) parts.push("↑ " + up + " alteração(ões) locais por enviar.");
-  if (cloudPending > 0) parts.push("↓ " + cloudPending + " alteração(ões) no Drive por receber.");
+  if (down > 0) parts.push("↓ " + down + " alteração(ões) no Drive por receber.");
   if ($("sync-info")) $("sync-info").textContent = parts.join(" ");
   $("settings-sync-info").textContent = parts.join(" ");
   const badgeUp = $("sync-badge-up"), badgeDown = $("sync-badge-down");
   if (badgeUp) { badgeUp.hidden = up === 0; badgeUp.textContent = up > 0 ? "↑" + up : ""; }
-  if (badgeDown) { badgeDown.hidden = !(cloudPending > 0); badgeDown.textContent = cloudPending > 0 ? "↓" + cloudPending : ""; }
+  if (badgeDown) { badgeDown.hidden = down === 0; badgeDown.textContent = down > 0 ? "↓" + down : ""; }
+  for (const id of ["btn-sync", "btn-settings-sync", "btn-discard-local", "btn-setup-sync"]) {
+    const b = $(id);
+    if (b) b.disabled = !syncConfigurado || aSincronizar;
+  }
+  const btnSync = $("btn-sync");
+  if (btnSync) btnSync.title = syncConfigurado
+    ? "Sincronizar com o Google Drive"
+    : "Sincronização não configurada (falta o Client ID em Definições → Sincronização)";
   atualizarPill();
 }
 function atualizarPill() {
@@ -588,6 +603,8 @@ async function syncNow() {
   await dbSet("meta", meta);
 }
 async function handleSync(statusEl) {
+  if (!clientIdGoogle()) return;
+  aSincronizar = true; renderSyncInfo();
   $("btn-sync").classList.add("a-sincronizar");
   try {
     if (statusEl) statusEl.textContent = "A sincronizar…";
@@ -599,12 +616,16 @@ async function handleSync(statusEl) {
     if (statusEl) statusEl.textContent = err.message;
     toast(err.message);
   } finally {
+    aSincronizar = false;
     $("btn-sync").classList.remove("a-sincronizar");
+    renderSyncInfo();
   }
 }
 
 async function reverterDoDrive() {
+  if (!clientIdGoogle()) return;
   if (!confirm("Descartar as alterações locais por sincronizar e usar a versão do Google Drive? As alterações locais pendentes perdem-se.")) return;
+  aSincronizar = true; renderSyncInfo();
   $("btn-sync").classList.add("a-sincronizar");
   try {
     await getAccessToken();
@@ -623,7 +644,9 @@ async function reverterDoDrive() {
   } catch (err) {
     toast(err.message);
   } finally {
+    aSincronizar = false;
     $("btn-sync").classList.remove("a-sincronizar");
+    renderSyncInfo();
   }
 }
 
@@ -674,7 +697,7 @@ async function init() {
     const v = $("settings-client-id").value.trim();
     if (v) localStorage.setItem("pv-client-id", v); else localStorage.removeItem("pv-client-id");
     toast(v ? "Client ID guardado neste aparelho." : "Client ID removido.");
-    atualizarPill();
+    renderSyncInfo();
   });
   $("btn-settings").addEventListener("click", () => {
     if (!$("view-settings").hidden) { renderHome(); return; }

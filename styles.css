@@ -235,3 +235,5 @@ main { margin-top: -38px; }
 
 .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .row-2 > div { min-width: 0; }
+
+#btn-sync:disabled{opacity:.35;cursor:not-allowed}
